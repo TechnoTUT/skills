@@ -19,6 +19,6 @@
     "smol-toml": "1.9.1"
   },
   "devDependencies": {
-    "@playwright/mcp": "0.0.85"
+    "@playwright/mcp": "0.0.86"
   }
 }
