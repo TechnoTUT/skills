@@ -77,6 +77,16 @@ export function initGeneric(root) {
   return { done, notes };
 }
 
+/** プロジェクトの .claude/settings.json に、マーケットプレイス（自動更新オン）とプラグインの有効化を追記する。 */
+export function mergePluginSettings(text) {
+  const settings = text.trim() ? JSON.parse(text) : {};
+  settings.extraKnownMarketplaces ??= {};
+  settings.extraKnownMarketplaces.skills = { source: { source: "github", repo: "TechnoTUT/skills" }, autoUpdate: true };
+  settings.enabledPlugins ??= {};
+  settings.enabledPlugins["technotut@skills"] = true;
+  return JSON.stringify(settings, null, 2) + "\n";
+}
+
 const MARKER = ".technotut-skills"; // このリポジトリが置いたスキルの目印
 
 /** TechnoTUT/* のリポジトリ用: サークル固有の MCP とスキルをプロジェクト単位で入れる（commit して共有する）。 */
@@ -110,6 +120,15 @@ export function initCircle(root, { servers = circleServers(loadDefinitions(agent
       writeFileSync(join(dest, MARKER), "TechnoTUT/skills が管理しています。init-project を再実行すると更新されます。\n");
       done.push(`${base}/${name} にサークル固有のスキルを置きました。`);
     }
+  }
+  // Claude Code: このリポジトリを開いたメンバーに、共通プラグインを自動更新つきで導入する
+  const settingsFile = join(root, ".claude", "settings.json");
+  const before = existsSync(settingsFile) ? readFileSync(settingsFile, "utf8") : "";
+  const after = mergePluginSettings(before);
+  if (after !== before) {
+    mkdirSync(dirname(settingsFile), { recursive: true });
+    writeFileSync(settingsFile, after);
+    done.push(".claude/settings.json に TechnoTUT/skills のマーケットプレイス（自動更新オン）と technotut プラグインを登録しました。");
   }
   if (done.length) done.push("これらのファイルを commit すると、このリポジトリを使うメンバー全員に届きます。");
   return { done, notes };

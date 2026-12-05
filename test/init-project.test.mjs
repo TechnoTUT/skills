@@ -101,6 +101,10 @@ test("TechnoTUT: サークル固有の MCP とスキルをプロジェクト単�
   assert.ok(existsSync(join(dir, ".claude", "skills", "net", "SKILL.md")));
   assert.ok(existsSync(join(dir, ".agents", "skills", "net", "SKILL.md")));
   assert.ok(first.done.length >= 5);
+  const settings = JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8"));
+  assert.equal(settings.enabledPlugins["technotut@skills"], true);
+  assert.equal(settings.extraKnownMarketplaces.skills.autoUpdate, true);
+  assert.equal(settings.extraKnownMarketplaces.skills.source.repo, "TechnoTUT/skills");
   const snapshot = readFileSync(join(dir, ".mcp.json"), "utf8");
   initCircle(dir, { servers, skillsDir });
   assert.equal(readFileSync(join(dir, ".mcp.json"), "utf8"), snapshot);
@@ -123,6 +127,7 @@ test("汎用・pbl-app ではサークル固有のものを入れない", () => 
   initGeneric(dir);
   assert.ok(!existsSync(join(dir, ".mcp.json")));
   assert.ok(!existsSync(join(dir, ".agents")));
+  assert.equal(JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8")).enabledPlugins, undefined);
   const pbl = repo();
   mkdirSync(join(pbl, "teams", "alpha"), { recursive: true });
   initPblApp(pbl, "alpha");

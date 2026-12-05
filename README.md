@@ -34,7 +34,9 @@ Claude Code の中で次を実行します。
 
 - 入ったかどうかは `/mcp`（または `claude mcp list`）で確かめます。`plugin:technotut:context7` と `plugin:technotut:playwright` が `Connected` になれば成功です。
 - スキルは `/technotut:git-workflow`・`/technotut:pr-review` として使えます。
-- 更新は `/plugin marketplace update skills` で取り込めます。
+- **自動更新をオンにしてください。** GitHub のマーケットプレイスは、既定では自動更新がオフです。`/plugin` → Marketplaces → `skills` を選び、auto-update をオンにします。オフのままなら、`/plugin marketplace update skills` で手動で取り込みます。
+- プラグインには版番号を付けていないので、main への commit がそのまま更新として届きます。
+- TechnoTUT のリポジトリでは、init-project が `.claude/settings.json` にマーケットプレイス（自動更新オン）とプラグインを登録します。そのリポジトリを開いて信頼すれば、導入と自動更新の設定が済みます。
 
 ## 2. Copilot（VS Code）・Codex・Antigravity
 
@@ -93,6 +95,7 @@ node <skills のパス>/scripts/init-project.mjs <プロジェクトのパス>
 - 書き込んだファイルを commit すれば、そのリポジトリを使うメンバー全員に届きます。
 - Claude Code では、初回に `/mcp` で `technotut-network-docs` を承認してください。
 - サークル固有のものを更新したら、各リポジトリで init-project を再実行して commit します。
+- `.claude/settings.json` に、マーケットプレイス `TechnoTUT/skills`（自動更新オン）とプラグイン `technotut@skills` を登録します。
 - このリポジトリ（TechnoTUT/skills）自身には実行できません。ここのルートの `.mcp.json` は、プラグインとして全員に配る設定だからです。
 
 ### 通常のリポジトリ
@@ -161,6 +164,7 @@ npm run smoke:playwright   # Playwright MCP が動くか（PASS と出れば成�
 | `templates/` | AGENTS.md の雛形 |
 | `scripts/` | 生成・セットアップ・init-project・確認用のスクリプト |
 
+- `plugin.json` には `version` を書きません。書くと、その文字列を変えない限り利用者に更新が届かないためです（書かなければ commit の SHA が版になります）。`claude plugin validate` の「版が無い」という警告は意図どおりです。
 - **版の更新（Dependabot の PR など）は、マージするだけで反映されます。** `.mcp.json` や各自の設定には版を書いていないので、generate も setup の再実行も要りません。Claude Code はプラグインの更新、その他のツールは `git pull` で新しい版を使います。
 - `npm run generate` が必要なのは、`servers.json` でサーバを追加・削除したり、http サーバの URL を変えたりしたときだけです。`.mcp.json` も一緒に commit してください（忘れると CI の `npm run check` が失敗します）。
 - push の前に `npm run check` と `npm test` を実行してください。CI は Ubuntu・Windows・macOS で同じ確認と Playwright の接続確認を行います。
