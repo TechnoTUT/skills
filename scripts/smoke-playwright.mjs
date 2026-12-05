@@ -84,9 +84,21 @@ try {
 } catch (error) {
   console.error(`失敗: ${error.message}`);
 } finally {
-  child.kill();
+  // 実際のクライアントと同じく標準入力を閉じて終了を伝え、終わらなければ止める
+  const exited = new Promise((r) => child.once("exit", r));
+  child.stdin.end();
+  const timer = setTimeout(() => child.kill(), 10_000);
+  await exited;
+  clearTimeout(timer);
   http.close();
-  if (!process.argv.includes("--keep")) rmSync(cwd, { recursive: true, force: true });
+  if (!process.argv.includes("--keep")) {
+    try {
+      // Windows では子プロセスの終了直後にフォルダがまだ使用中のことがある
+      rmSync(cwd, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+    } catch (error) {
+      console.warn(`一時フォルダを削除できませんでした（結果には影響しません）: ${error.message}`);
+    }
+  }
   console.log(ok ? "PASS" : "FAIL");
   process.exit(ok ? 0 : 1);
 }
