@@ -7,7 +7,7 @@
 // - Windows では npx が .cmd のため、クライアントから直接 spawn すると失敗することがある。
 //   node（実行ファイル）から起動し、Windows だけ shell 経由にすることで全 OS で同じ設定を使えるようにする。
 //
-// このファイルは bin/ と circle/bin/ に同じものを置く（npm run check が一致を確かめる）。外部のモジュールに依存しない。
+// このファイルは bin/ と dev/bin/ に同じものを置く（npm run check が一致を確かめる）。外部のモジュールに依存しない。
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";

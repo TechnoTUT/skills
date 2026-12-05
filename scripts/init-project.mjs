@@ -11,7 +11,7 @@ import { join, dirname, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { detectRepo, git } from "./lib/repo.mjs";
-import { loadDefinitions, circleServers } from "./lib/servers.mjs";
+import { loadDefinitions, devServers } from "./lib/servers.mjs";
 import { projectTargets, entryFor, mergeFor } from "./lib/targets.mjs";
 import { loadSecrets, claudeDenyRules, mergeDenySettings } from "./lib/secrets.mjs";
 import { loadPlugins, mergePluginSettings } from "./lib/plugins.mjs";
@@ -101,16 +101,16 @@ function copyMissing(src, dest, rel = "") {
 const MARKER = ".technotut-skills"; // このリポジトリが置いたスキルの目印
 
 /** TechnoTUT/* のリポジトリで有効にする Claude Code のプラグイン（共通の technotut と、scope: technotut のもの） */
-export const circlePlugins = (all = loadPlugins(agentRoot)) => all.filter((p) => p.scope === "technotut" || p.name === "technotut");
+export const devPlugins = (all = loadPlugins(agentRoot)) => all.filter((p) => p.scope === "technotut" || p.name === "technotut");
 
 /**
  * TechnoTUT/* のリポジトリ用: サークル固有のプラグイン・MCP・スキルをプロジェクト単位で入れる（commit して共有する）。
- *   Claude Code: .claude/settings.json で technotut-circle（MCP・スキル）と cloudflare などのプラグインを有効にする
+ *   Claude Code: .claude/settings.json で technotut-dev（MCP・スキル）と cloudflare などのプラグインを有効にする
  *   他のツール: http の MCP をプロジェクトの設定に書き、スキルを .agents/skills/ にコピーする
  */
-export function initCircle(
+export function initDev(
   root,
-  { servers = circleServers(loadDefinitions(agentRoot)), skillsDir = join(agentRoot, "circle", "skills"), plugins = circlePlugins() } = {},
+  { servers = devServers(loadDefinitions(agentRoot)), skillsDir = join(agentRoot, "dev", "skills"), plugins = devPlugins() } = {},
 ) {
   const done = [];
   const notes = [];
@@ -118,7 +118,8 @@ export function initCircle(
   // Claude Code: マーケットプレイス（自動更新オン）とプラグイン
   const settingsFile = join(root, ".claude", "settings.json");
   const before = existsSync(settingsFile) ? readFileSync(settingsFile, "utf8") : "";
-  const after = mergePluginSettings(before, plugins);
+  // 旧名の technotut-circle@skills は取り除く（technotut-dev に改名した）
+  const after = mergePluginSettings(mergePluginSettings(before, [{ id: "technotut-circle@skills", marketplace: "skills" }], { remove: true }), plugins);
   if (after !== before) {
     mkdirSync(dirname(settingsFile), { recursive: true });
     writeFileSync(settingsFile, after);
@@ -140,7 +141,7 @@ export function initCircle(
     }
     notes.push("Codex は信頼済みのプロジェクトでだけ .codex/config.toml を読みます。");
   }
-  if (stdio.length) notes.push(`${stdio.map((s) => s.name).join(", ")} は Claude Code（technotut-circle プラグイン）でだけ使えます。`);
+  if (stdio.length) notes.push(`${stdio.map((s) => s.name).join(", ")} は Claude Code（technotut-dev プラグイン）でだけ使えます。`);
 
   // 他のツール: サークル固有のスキル（Claude Code はプラグインで入る）
   const skills = existsSync(skillsDir)
@@ -239,8 +240,8 @@ function main() {
   else {
     result = initGeneric(repo.root);
     if (repo.mode === "technotut") {
-      const circle = initCircle(repo.root);
-      result = { done: [...result.done, ...circle.done], notes: [...result.notes, ...circle.notes] };
+      const dev = initDev(repo.root);
+      result = { done: [...result.done, ...dev.done], notes: [...result.notes, ...dev.notes] };
     }
   }
   const { done, notes } = result;

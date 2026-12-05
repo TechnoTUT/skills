@@ -1,5 +1,5 @@
 {
-  "$comment": "MCP サーバの唯一の定義元。stdio の npm パッケージの版は、scope に応じて package.json（global）または circle/package.json（technotut）の devDependencies で固定する。args の {root} はランチャーの1つ上のフォルダ（ルートまたは circle/）になる。scope: global（全リポジトリ）/ technotut（TechnoTUT/* のリポジトリだけ）。claude: false のものは Claude Code には入れない（同じものを別のプラグインが入れる場合）。サーバを追加・削除したり args や URL を変えたら npm run generate を実行する（版の更新だけなら不要）。",
+  "$comment": "MCP サーバの唯一の定義元。stdio の npm パッケージの版は、scope に応じて package.json（global）または dev/package.json（technotut）の devDependencies で固定する。args の {root} はランチャーの1つ上のフォルダ（ルートまたは dev/）になる。scope: global（全リポジトリ）/ technotut（TechnoTUT/* のリポジトリだけ）。claude: false のものは Claude Code には入れない（同じものを別のプラグインが入れる場合）。サーバを追加・削除したり args や URL を変えたら npm run generate を実行する（版の更新だけなら不要）。",
   "servers": {
     "context7": {
       "description": "ライブラリの最新ドキュメント（API キーなし）",

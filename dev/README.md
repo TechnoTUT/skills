@@ -1,6 +1,6 @@
 # サークル固有のスキル
 
-`circle/skills/<名前>/SKILL.md` に置いたスキルは、**TechnoTUT/* のリポジトリでだけ**有効になります。mikawa-pbl を含むそれ以外のリポジトリには入りません。
+`dev/skills/<名前>/SKILL.md` に置いたスキルは、**TechnoTUT/* のリポジトリでだけ**有効になります。mikawa-pbl を含むそれ以外のリポジトリには入りません。
 
 - ユーザー全体の設定（Claude Code のプラグイン、`npm run setup`）には入れません。
 - TechnoTUT のリポジトリで `init-project` を実行すると、`.claude/skills/<名前>/`（Claude Code）と `.agents/skills/<名前>/`（Codex・Antigravity）にコピーします。commit すればメンバー全員に届きます。

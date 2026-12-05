@@ -2,7 +2,7 @@
   "$comment": "Claude Code のプラグインの定義。scope: global は npm run setup がユーザー全体に、technotut は init-project が TechnoTUT/* のリポジトリにだけ入れる。skills を書いたものは、Claude Code 以外のツール（Codex・Antigravity）にもスキルをコピーする（global のみ）。",
   "plugins": {
     "technotut": { "scope": "global", "marketplace": "skills", "repo": "TechnoTUT/skills" },
-    "technotut-circle": { "scope": "technotut", "marketplace": "skills", "repo": "TechnoTUT/skills" },
+    "technotut-dev": { "scope": "technotut", "marketplace": "skills", "repo": "TechnoTUT/skills" },
     "yomiyasu": { "scope": "global", "marketplace": "yomiyasu", "repo": "nanaism/yomiyasu", "skills": "skills" },
     "cloudflare": { "scope": "technotut", "marketplace": "cloudflare", "repo": "cloudflare/skills" }
   }

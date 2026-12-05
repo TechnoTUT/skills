@@ -1,19 +1,19 @@
 // servers.json → Claude Code プラグイン用の .mcp.json を生成する。
 //   ルートの .mcp.json   … technotut プラグイン（全リポジトリ）: scope global
-//   circle/.mcp.json     … technotut-circle プラグイン（TechnoTUT/* のみ）: scope technotut
+//   dev/.mcp.json     … technotut-dev プラグイン（TechnoTUT/* のみ）: scope technotut
 // 版は書かないので、版の更新では再生成は要らない。サーバの追加・削除や args・URL の変更のときだけ実行する。
 // --check: 生成結果がコミット済みのファイルと一致するかだけを確認する（CI 用）。
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadDefinitions, globalServers, circleServers, SCOPE_DIRS } from "./lib/servers.mjs";
+import { loadDefinitions, globalServers, devServers, SCOPE_DIRS } from "./lib/servers.mjs";
 import { toClaudePlugin } from "./lib/targets.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const servers = loadDefinitions(root);
 const outputs = [
   [join(root, SCOPE_DIRS.global, ".mcp.json"), globalServers(servers)],
-  [join(root, SCOPE_DIRS.technotut, ".mcp.json"), circleServers(servers)],
+  [join(root, SCOPE_DIRS.technotut, ".mcp.json"), devServers(servers)],
 ];
 const check = process.argv.includes("--check");
 

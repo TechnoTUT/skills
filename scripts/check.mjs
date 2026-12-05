@@ -31,12 +31,12 @@ for (const entry of market.plugins) {
   if ("version" in plugin || "version" in entry) errors.push(`${entry.name}: version を書くと commit が利用者に届かなくなります`);
 }
 
-// ランチャーはルートと circle/ に同じものを置く（各プラグインのフォルダの中に必要なため）
-if (readFileSync(join(root, "bin/mcp-launch.mjs"), "utf8") !== readFileSync(join(root, "circle/bin/mcp-launch.mjs"), "utf8")) {
-  errors.push("bin/mcp-launch.mjs と circle/bin/mcp-launch.mjs が違います。bin/ のものを circle/bin/ にコピーします");
+// ランチャーはルートと dev/ に同じものを置く（各プラグインのフォルダの中に必要なため）
+if (readFileSync(join(root, "bin/mcp-launch.mjs"), "utf8") !== readFileSync(join(root, "dev/bin/mcp-launch.mjs"), "utf8")) {
+  errors.push("bin/mcp-launch.mjs と dev/bin/mcp-launch.mjs が違います。bin/ のものを dev/bin/ にコピーします");
 }
 
-for (const base of ["skills", "circle/skills"]) for (const dir of readdirSync(join(root, base), { withFileTypes: true }).filter((d) => d.isDirectory())) {
+for (const base of ["skills", "dev/skills"]) for (const dir of readdirSync(join(root, base), { withFileTypes: true }).filter((d) => d.isDirectory())) {
   const file = join(root, base, dir.name, "SKILL.md");
   if (!existsSync(file)) {
     errors.push(`${base}/${dir.name}/SKILL.md がありません`);

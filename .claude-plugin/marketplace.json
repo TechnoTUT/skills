@@ -11,8 +11,8 @@
       "description": "TechnoTUT 共通の MCP サーバ（Context7・Playwright）と、PR レビュー・Git 運用スキル"
     },
     {
-      "name": "technotut-circle",
-      "source": "./circle",
+      "name": "technotut-dev",
+      "source": "./dev",
       "description": "TechnoTUT のリポジトリでだけ使うサークル固有の MCP サーバとスキル（init-project がリポジトリ単位で有効にする）"
     }
   ]

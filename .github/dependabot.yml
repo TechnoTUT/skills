@@ -3,7 +3,7 @@ updates:
   - package-ecosystem: npm
     directories:
       - /
-      - /circle
+      - /dev
     schedule:
       interval: weekly
   - package-ecosystem: github-actions

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** scope ごとの「ランチャーと package.json を置くフォルダ」（リポジトリのルートからの相対） */
-export const SCOPE_DIRS = { global: ".", technotut: "circle" };
+export const SCOPE_DIRS = { global: ".", technotut: "dev" };
 
 function versionsOf(dir) {
   const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
@@ -48,4 +48,4 @@ export function stdioCommand(server, launcherPath) {
 }
 
 export const globalServers = (servers) => servers.filter((s) => s.scope === "global");
-export const circleServers = (servers) => servers.filter((s) => s.scope === "technotut");
+export const devServers = (servers) => servers.filter((s) => s.scope === "technotut");

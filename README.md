@@ -88,14 +88,14 @@ node <skills のパス>/scripts/init-project.mjs <プロジェクトのパス>
 
 | 書き込み先 | 読むツール | 内容 |
 | --- | --- | --- |
-| `.claude/settings.json` | Claude Code | プラグイン `technotut@skills`・`technotut-circle@skills`・`cloudflare@cloudflare` とマーケットプレイス（自動更新オン） |
+| `.claude/settings.json` | Claude Code | プラグイン `technotut@skills`・`technotut-dev@skills`・`cloudflare@cloudflare` とマーケットプレイス（自動更新オン） |
 | `.vscode/mcp.json` | VS Code Copilot | http のサーバ（technotut-network-docs・cloudflare） |
 | `.codex/config.toml` | Codex（信頼済みのプロジェクトのみ） | 同上 |
 | `.agents/mcp_config.json` | Antigravity | 同上 |
-| `.agents/skills/<名前>/` | Codex・Antigravity | `circle/skills/` のスキル（あるとき） |
+| `.agents/skills/<名前>/` | Codex・Antigravity | `dev/skills/` のスキル（あるとき） |
 
-- Claude Code には、サークル固有の MCP とスキルを **technotut-circle プラグイン**で、Cloudflare を Cloudflare 公式のプラグインで届けます。そのリポジトリを開いて信頼すれば導入されます。
-- **Kubernetes の MCP は Claude Code だけで使えます。** stdio のサーバで、このリポジトリのランチャーと設定ファイル（`circle/config/kubernetes-mcp-server.toml`）を使うためです。
+- Claude Code には、サークル固有の MCP とスキルを **technotut-dev プラグイン**で、Cloudflare を Cloudflare 公式のプラグインで届けます。そのリポジトリを開いて信頼すれば導入されます。
+- **Kubernetes の MCP は Claude Code だけで使えます。** stdio のサーバで、このリポジトリのランチャーと設定ファイル（`dev/config/kubernetes-mcp-server.toml`）を使うためです。
   - `disable_destructive = true` で削除などの破壊的な操作を無効にし、`Secret` の参照も禁止しています。読み取りだけにしたいときは、各自の判断で `read_only = true` を足します。
   - 接続先は `~/.kube/config` の現在のコンテキストです。操作する前にコンテキストを確かめます。
 - 既存の設定は残し、サークル固有の項目だけを追加・更新します。
@@ -164,18 +164,18 @@ npm run smoke:playwright   # Playwright MCP が動くか（PASS と出れば成�
 | `secrets.json` | エージェントに読ませないファイルの一覧 |
 | `servers.json` | MCP サーバの定義（唯一の正本）。サークル固有のものには `"scope": "technotut"` を付ける。別のプラグインが Claude Code に入れるものには `"claude": false` を付ける |
 | `plugins.json` | 導入する Claude Code プラグイン。`"scope": "global"` は setup がユーザー設定に、`"technotut"` は init-project が TechnoTUT のリポジトリに登録する。`skills` を書くと、そのフォルダのスキルを他のツールにも置く |
-| `package.json`・`circle/package.json` の devDependencies | stdio サーバの版の正本（`@playwright/mcp`・`kubernetes-mcp-server`）。完全固定で書く。Dependabot が更新 PR を出す |
-| `.mcp.json`・`circle/.mcp.json` | technotut・technotut-circle プラグインの MCP。`npm run generate` で生成して commit する。手で編集しない。版は書かない |
-| `bin/mcp-launch.mjs`・`circle/bin/mcp-launch.mjs` | stdio サーバの起動（`node mcp-launch.mjs <パッケージ名> [引数]`）。版を起動のたびに隣の `package.json` から読み、引数の `{root}` をそのフォルダに置き換える。Windows で `npx` を直接起動すると失敗することがあるため、node から起動する。2つは同じ内容にする |
-| `circle/config/` | サークル固有のサーバの設定ファイル（Kubernetes） |
+| `package.json`・`dev/package.json` の devDependencies | stdio サーバの版の正本（`@playwright/mcp`・`kubernetes-mcp-server`）。完全固定で書く。Dependabot が更新 PR を出す |
+| `.mcp.json`・`dev/.mcp.json` | technotut・technotut-dev プラグインの MCP。`npm run generate` で生成して commit する。手で編集しない。版は書かない |
+| `bin/mcp-launch.mjs`・`dev/bin/mcp-launch.mjs` | stdio サーバの起動（`node mcp-launch.mjs <パッケージ名> [引数]`）。版を起動のたびに隣の `package.json` から読み、引数の `{root}` をそのフォルダに置き換える。Windows で `npx` を直接起動すると失敗することがあるため、node から起動する。2つは同じ内容にする |
+| `dev/config/` | サークル固有のサーバの設定ファイル（Kubernetes） |
 | `skills/` | 共通スキル。pbl-app 用の手順は各スキルの `references/pbl-app.md` |
-| `circle/skills/` | サークル固有のスキル（[説明](circle/README.md)） |
+| `dev/skills/` | サークル固有のスキル（[説明](dev/README.md)） |
 | `templates/` | AGENTS.md の雛形、`github/` に PR・issue のテンプレート |
 | `scripts/` | 生成・セットアップ・init-project・確認用のスクリプト |
 
 - `plugin.json` には `version` を書きません。書くと、その文字列を変えない限り利用者に更新が届かないためです（書かなければ commit の SHA が版になります）。`claude plugin validate` の「版が無い」という警告は意図どおりです。
 - **版の更新（Dependabot の PR など）は、マージするだけで反映されます。** `.mcp.json` や各自の設定には版を書いていないので、generate も setup の再実行も要りません。Claude Code はプラグインの更新、その他のツールは `git pull` で新しい版を使います。
-- `npm run generate` が必要なのは、`servers.json` でサーバを追加・削除したり、http サーバの URL を変えたりしたときだけです。`.mcp.json`・`circle/.mcp.json` も一緒に commit します（忘れると CI の `npm run check` が失敗します）。
+- `npm run generate` が必要なのは、`servers.json` でサーバを追加・削除したり、http サーバの URL を変えたりしたときだけです。`.mcp.json`・`dev/.mcp.json` も一緒に commit します（忘れると CI の `npm run check` が失敗します）。
 - push の前に `npm run check` と `npm test` を実行します。CI は Ubuntu・Windows・macOS で同じ確認と Playwright の接続確認を行います。
 
 ## 今後の予定

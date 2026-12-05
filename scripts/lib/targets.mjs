@@ -112,7 +112,7 @@ export function mergeFor(tool, text, entries, opts = {}) {
 
 /**
  * Claude Code 以外のツールの、プロジェクト単位の MCP 設定（サークル固有の http サーバを TechnoTUT のリポジトリにだけ入れる）。
- * Claude Code は technotut-circle プラグインで入れるので、Claude Code も読むルートの .mcp.json は使わない（二重になるため）。
+ * Claude Code は technotut-dev プラグインで入れるので、Claude Code も読むルートの .mcp.json は使わない（二重になるため）。
  */
 export function projectTargets(root) {
   return [

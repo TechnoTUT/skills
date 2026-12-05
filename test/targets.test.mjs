@@ -17,8 +17,8 @@ const entries = (tool) => Object.fromEntries(servers.map((s) => [s.name, entryFo
 
 test("バージョンが固定されていなければ拒否する", () => {
   assert.throws(() => resolveServers({ p: { type: "npm", package: "x" } }, { global: { x: "^1.0.0" } }));
-  // scope が technotut の版は circle/package.json から読む
-  assert.throws(() => resolveServers({ p: { type: "npm", package: "x", scope: "technotut" } }, { global: { x: "1.0.0" } }), /circle\/package\.json/);
+  // scope が technotut の版は dev/package.json から読む
+  assert.throws(() => resolveServers({ p: { type: "npm", package: "x", scope: "technotut" } }, { global: { x: "1.0.0" } }), /dev\/package\.json/);
 });
 
 test("Claude プラグインは CLAUDE_PLUGIN_ROOT 経由で起動する", () => {
@@ -96,13 +96,13 @@ test("空の TOML にも書ける・壊れた TOML は拒否する", () => {
 });
 
 test("サークル固有のサーバはグローバルの設定に入らない", async () => {
-  const { globalServers, circleServers } = await import("../scripts/lib/servers.mjs");
+  const { globalServers, devServers } = await import("../scripts/lib/servers.mjs");
   const all = resolveServers(
     { a: { type: "http", url: "u" }, b: { type: "http", url: "v", scope: "technotut" }, k: { type: "npm", package: "k", scope: "technotut" } },
     { technotut: { k: "0.1.3" } },
   );
   assert.deepEqual(globalServers(all).map((s) => s.name), ["a"]);
-  assert.deepEqual(circleServers(all).map((s) => s.name), ["b", "k"]);
+  assert.deepEqual(devServers(all).map((s) => s.name), ["b", "k"]);
   assert.throws(() => resolveServers({ d: { type: "http", url: "u", scope: "other" } }, {}), /scope/);
 });
 

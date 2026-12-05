@@ -1,5 +1,5 @@
 {
-  "name": "technotut-circle",
+  "name": "technotut-dev",
   "private": true,
   "description": "サークル固有の stdio MCP サーバの版の正本（Dependabot が更新する）",
   "devDependencies": {

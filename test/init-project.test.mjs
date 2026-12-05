@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { initGeneric, initPblApp, initCircle } from "../scripts/init-project.mjs";
+import { initGeneric, initPblApp, initDev } from "../scripts/init-project.mjs";
 import { parse } from "smol-toml";
 
 const g = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8" }).trim();
@@ -90,7 +90,7 @@ test("pbl-app: InvTechno の setup_agent.py が作った案内はそのまま使
   assert.ok(r.done.some((d) => d.includes("そのまま使います")));
 });
 
-const circleOpts = (skillsDir) => ({
+const devOpts = (skillsDir) => ({
   servers: [
     { name: "technotut-network-docs", scope: "technotut", claude: true, type: "http", url: "https://network.technotut.net/mcp" },
     { name: "kubernetes", scope: "technotut", claude: true, type: "stdio", package: "kubernetes-mcp-server", version: "0.1.3", args: [] },
@@ -106,10 +106,10 @@ test("TechnoTUT: プラグインを有効にし、他のツールには http の
   const dir = repo();
   mkdirSync(join(dir, ".vscode"));
   writeFileSync(join(dir, ".vscode", "mcp.json"), JSON.stringify({ servers: { mine: { type: "http", url: "https://example.com" } } }));
-  const skillsDir = mkdtempSync(join(tmpdir(), "circle-skills-"));
+  const skillsDir = mkdtempSync(join(tmpdir(), "dev-skills-"));
   mkdirSync(join(skillsDir, "net"));
   writeFileSync(join(skillsDir, "net", "SKILL.md"), "---\nname: net\ndescription: d\n---\n");
-  const first = initCircle(dir, circleOpts(skillsDir));
+  const first = initDev(dir, devOpts(skillsDir));
   const settings = JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8"));
   assert.deepEqual(settings.enabledPlugins, { "technotut@skills": true, "cloudflare@cloudflare": true });
   assert.equal(settings.extraKnownMarketplaces.cloudflare.source.repo, "cloudflare/skills");
@@ -125,7 +125,7 @@ test("TechnoTUT: プラグインを有効にし、他のツールには http の
   assert.ok(!existsSync(join(dir, ".claude", "skills")));
   assert.ok(first.notes.some((n) => n.includes("kubernetes")));
   const snapshot = readFileSync(join(dir, ".claude", "settings.json"), "utf8");
-  initCircle(dir, circleOpts(skillsDir));
+  initDev(dir, devOpts(skillsDir));
   assert.equal(readFileSync(join(dir, ".claude", "settings.json"), "utf8"), snapshot);
 });
 
@@ -133,10 +133,10 @@ test("TechnoTUT: 同名の自作スキルは上書きしない", () => {
   const dir = repo();
   mkdirSync(join(dir, ".agents", "skills", "net"), { recursive: true });
   writeFileSync(join(dir, ".agents", "skills", "net", "SKILL.md"), "mine");
-  const skillsDir = mkdtempSync(join(tmpdir(), "circle-skills-"));
+  const skillsDir = mkdtempSync(join(tmpdir(), "dev-skills-"));
   mkdirSync(join(skillsDir, "net"));
-  writeFileSync(join(skillsDir, "net", "SKILL.md"), "circle");
-  const r = initCircle(dir, { ...circleOpts(skillsDir), servers: [] });
+  writeFileSync(join(skillsDir, "net", "SKILL.md"), "dev");
+  const r = initDev(dir, { ...devOpts(skillsDir), servers: [] });
   assert.equal(readFileSync(join(dir, ".agents", "skills", "net", "SKILL.md"), "utf8"), "mine");
   assert.ok(r.notes.some((n) => n.includes("同名")));
 });
