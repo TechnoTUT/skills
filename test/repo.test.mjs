@@ -10,12 +10,18 @@ test("remote URL から owner/repo を取り出す", () => {
   assert.equal(parseRemote(""), null);
 });
 
+test("TechnoTUT/* だけが technotut モード", () => {
+  assert.equal(modeForSlug("TechnoTUT/skills"), "technotut");
+  assert.equal(modeForSlug("technotut/network"), "technotut");
+  assert.equal(modeForSlug("TechnoTUTx/skills"), "generic");
+  assert.equal(modeForSlug("someone/TechnoTUT"), "generic");
+});
+
 test("pbl-app-* だけが pbl-app モード", () => {
   assert.equal(modeForSlug("mikawa-pbl/pbl-app-2026"), "pbl-app");
   assert.equal(modeForSlug("mikawa-pbl/pbl-app-2027"), "pbl-app");
   assert.equal(modeForSlug("Mikawa-PBL/pbl-app-2026"), "pbl-app");
   assert.equal(modeForSlug("mikawa-pbl/other"), "generic");
   assert.equal(modeForSlug("someone/pbl-app-2026"), "generic");
-  assert.equal(modeForSlug("TechnoTUT/skills"), "generic");
   assert.equal(modeForSlug(null), "generic");
 });

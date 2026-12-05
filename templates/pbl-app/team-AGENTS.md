@@ -31,7 +31,7 @@
 | ブランチ準備、コミット・push、日次集約・マージ | `git-workflow`（pbl-app 用の手順を含む） |
 | PR を作る前・再レビュー前、外部レビュー、PR 本文・issue | `pr-review`（pbl-app 用の補足を含む） |
 
-スキルの場所: Claude Code ではプラグインの `skills:git-workflow` などとして、Codex・Antigravity ではユーザーのスキルとして入っている。見つからない場合は `gh api repos/TechnoTUT/skills/contents/skills/<名前>/SKILL.md -H "Accept: application/vnd.github.raw"` で読む。
+スキルの場所: Claude Code ではプラグインの `technotut:git-workflow` などとして、Codex・Antigravity ではユーザーのスキルとして入っている。見つからない場合は `gh api repos/TechnoTUT/skills/contents/skills/<名前>/SKILL.md -H "Accept: application/vnd.github.raw"` で読む。
 
 ## Git と記録の基本
 

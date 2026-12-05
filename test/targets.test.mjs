@@ -12,7 +12,7 @@ const servers = resolveServers(
   },
   { "@playwright/mcp": "0.0.85" },
 );
-const launcher = "/opt/agent/bin/npx-launch.mjs";
+const launcher = "/opt/agent/bin/mcp-launch.mjs";
 const entries = (tool) => Object.fromEntries(servers.map((s) => [s.name, entryFor(tool, s, launcher)]));
 
 test("バージョンが固定されていなければ拒否する", () => {
@@ -21,7 +21,8 @@ test("バージョンが固定されていなければ拒否する", () => {
 
 test("Claude プラグインは CLAUDE_PLUGIN_ROOT 経由で起動する", () => {
   const c = toClaudePlugin(servers);
-  assert.deepEqual(c.mcpServers.playwright.args.slice(0, 2), ["${CLAUDE_PLUGIN_ROOT}/bin/npx-launch.mjs", "@playwright/mcp@0.0.85"]);
+  // 版は書かない（ランチャーが起動時に package.json から読むので、版の更新に generate が要らない）
+  assert.deepEqual(c.mcpServers.playwright, { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/bin/mcp-launch.mjs", "playwright"] });
   assert.equal(c.mcpServers.context7.type, "http");
 });
 
@@ -87,4 +88,16 @@ test("TOML のマージはコメントと他の設定を残し、2回目は変�
 test("空の TOML にも書ける・壊れた TOML は拒否する", () => {
   assert.equal(parse(mergeToml("", entries("codex"))).mcp_servers.context7.url, "https://mcp.context7.com/mcp");
   assert.throws(() => mergeToml("[broken", entries("codex")));
+});
+
+test("サークル固有は http のみ・グローバルの設定には入らない", async () => {
+  const { globalServers, circleServers } = await import("../scripts/lib/servers.mjs");
+  const all = resolveServers(
+    { a: { type: "http", url: "u" }, b: { type: "http", url: "v", scope: "technotut" } },
+    {},
+  );
+  assert.deepEqual(globalServers(all).map((s) => s.name), ["a"]);
+  assert.deepEqual(circleServers(all).map((s) => s.name), ["b"]);
+  assert.throws(() => resolveServers({ c: { type: "npm", package: "x", scope: "technotut" } }, { x: "1.0.0" }), /http のみ/);
+  assert.throws(() => resolveServers({ d: { type: "http", url: "u", scope: "other" } }, {}), /scope/);
 });

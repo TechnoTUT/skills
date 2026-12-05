@@ -6,7 +6,7 @@
   },
   "plugins": [
     {
-      "name": "skills",
+      "name": "technotut",
       "source": "./",
       "description": "TechnoTUT 共通の MCP サーバ（Context7・Playwright）と、PR レビュー・Git 運用スキル"
     }

@@ -2,7 +2,7 @@
 // Playwright MCP の接続確認（InvTechno の check_mcp.py と同じ流れを Node だけで行う）。
 // ローカルに一時 HTTP サーバを立て、initialize → tools/list → navigate → snapshot → screenshot → browser_close。
 //
-//   node scripts/smoke-playwright.mjs [--headed] [--keep]
+//   node scripts/smoke-playwright.mjs [--keep]
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
@@ -13,8 +13,7 @@ import { loadDefinitions, stdioCommand } from "./lib/servers.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const server = loadDefinitions(repoRoot).find((s) => s.name === "playwright");
-const { command, args } = stdioCommand(server, join(repoRoot, "bin", "npx-launch.mjs"));
-const finalArgs = process.argv.includes("--headed") ? args.filter((a) => a !== "--headless") : args;
+const { command, args } = stdioCommand(server, join(repoRoot, "bin", "mcp-launch.mjs"));
 
 const page = `<!doctype html><title>smoke</title><h1>TechnoTUT smoke</h1><a href="#next">次へ</a>`;
 const http = createServer((_, res) => res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page));
@@ -22,7 +21,7 @@ await new Promise((r) => http.listen(0, "127.0.0.1", r));
 const url = `http://127.0.0.1:${http.address().port}/`;
 
 const cwd = mkdtempSync(join(tmpdir(), "pw-smoke-"));
-const child = spawn(command, finalArgs, { cwd, stdio: ["pipe", "pipe", "inherit"] });
+const child = spawn(command, args, { cwd, stdio: ["pipe", "pipe", "inherit"] });
 let buffer = "";
 const pending = new Map();
 child.stdout.on("data", (chunk) => {

@@ -4,7 +4,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { initGeneric, initPblApp } from "../scripts/init-project.mjs";
+import { initGeneric, initPblApp, initCircle } from "../scripts/init-project.mjs";
+import { parse } from "smol-toml";
 
 const g = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8" }).trim();
 function repo() {
@@ -20,7 +21,9 @@ test("汎用: AGENTS.md と .gitignore を作り、2回目は何もしない", (
   assert.ok(existsSync(join(dir, "AGENTS.md")));
   assert.equal(readFileSync(join(dir, ".gitignore"), "utf8").split("\n").filter((l) => l === ".playwright-mcp/").length, 1);
   assert.match(readFileSync(join(dir, ".gitignore"), "utf8"), /^dist\/\n/);
-  assert.equal(first.done.length, 2);
+  assert.equal(first.done.length, 3);
+  const deny = JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8")).permissions.deny;
+  assert.ok(deny.includes("Read(**/.env)"));
   const second = initGeneric(dir);
   assert.equal(second.done.length, 0);
 });
@@ -80,4 +83,49 @@ test("pbl-app: InvTechno の setup_agent.py が作った案内はそのまま使
   const r = initPblApp(dir, "invtechno", "InvTechno");
   assert.equal(readFileSync(join(dir, "AGENTS.md"), "utf8"), legacy);
   assert.ok(r.done.some((d) => d.includes("そのまま使います")));
+});
+
+test("TechnoTUT: サークル固有の MCP とスキルをプロジェクト単位で入れ、既存設定は残す", () => {
+  const dir = repo();
+  writeFileSync(join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { mine: { type: "http", url: "https://example.com" } } }));
+  const skillsDir = mkdtempSync(join(tmpdir(), "circle-skills-"));
+  mkdirSync(join(skillsDir, "net"));
+  writeFileSync(join(skillsDir, "net", "SKILL.md"), "---\nname: net\ndescription: d\n---\n");
+  const servers = [{ name: "technotut-network-docs", scope: "technotut", type: "http", url: "https://network.technotut.net/mcp" }];
+  const first = initCircle(dir, { servers, skillsDir });
+  const mcp = JSON.parse(readFileSync(join(dir, ".mcp.json"), "utf8"));
+  assert.equal(mcp.mcpServers.mine.url, "https://example.com");
+  assert.deepEqual(mcp.mcpServers["technotut-network-docs"], { type: "http", url: "https://network.technotut.net/mcp" });
+  assert.equal(parse(readFileSync(join(dir, ".codex", "config.toml"), "utf8")).mcp_servers["technotut-network-docs"].url, "https://network.technotut.net/mcp");
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, ".agents", "mcp_config.json"), "utf8")).mcpServers["technotut-network-docs"], { url: "https://network.technotut.net/mcp" });
+  assert.ok(existsSync(join(dir, ".claude", "skills", "net", "SKILL.md")));
+  assert.ok(existsSync(join(dir, ".agents", "skills", "net", "SKILL.md")));
+  assert.ok(first.done.length >= 5);
+  const snapshot = readFileSync(join(dir, ".mcp.json"), "utf8");
+  initCircle(dir, { servers, skillsDir });
+  assert.equal(readFileSync(join(dir, ".mcp.json"), "utf8"), snapshot);
+});
+
+test("TechnoTUT: 同名の自作スキルは上書きしない", () => {
+  const dir = repo();
+  mkdirSync(join(dir, ".claude", "skills", "net"), { recursive: true });
+  writeFileSync(join(dir, ".claude", "skills", "net", "SKILL.md"), "mine");
+  const skillsDir = mkdtempSync(join(tmpdir(), "circle-skills-"));
+  mkdirSync(join(skillsDir, "net"));
+  writeFileSync(join(skillsDir, "net", "SKILL.md"), "circle");
+  const r = initCircle(dir, { servers: [], skillsDir });
+  assert.equal(readFileSync(join(dir, ".claude", "skills", "net", "SKILL.md"), "utf8"), "mine");
+  assert.ok(r.notes.some((n) => n.includes("同名")));
+});
+
+test("汎用・pbl-app ではサークル固有のものを入れない", () => {
+  const dir = repo();
+  initGeneric(dir);
+  assert.ok(!existsSync(join(dir, ".mcp.json")));
+  assert.ok(!existsSync(join(dir, ".agents")));
+  const pbl = repo();
+  mkdirSync(join(pbl, "teams", "alpha"), { recursive: true });
+  initPblApp(pbl, "alpha");
+  assert.ok(!existsSync(join(pbl, ".mcp.json")));
+  assert.ok(!existsSync(join(pbl, ".claude")));
 });

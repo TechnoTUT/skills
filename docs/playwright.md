@@ -8,14 +8,15 @@ Microsoft 公式の `@playwright/mcp` を使い、AI が画面を見ながら次
 ## 設定（このリポジトリが配るもの）
 
 ```
-node <skills>/bin/npx-launch.mjs @playwright/mcp@<固定版> --isolated --headless
+node <skills>/bin/mcp-launch.mjs playwright
+# → npx -y @playwright/mcp@<package.json の固定版> --isolated --headless を起動する
 ```
 
 | オプション | 理由 |
 | --- | --- |
-| バージョン固定 | 版によってツールや挙動が変わるため。`package.json` の devDependencies が正本で、Dependabot が更新 PR を出す |
+| バージョン固定 | 版によってツールや挙動が変わるため。`package.json` の devDependencies が正本で、Dependabot が更新 PR を出す。マージすれば、各自の設定を変えずに新しい版が使われる |
 | `--isolated` | ブラウザのプロファイルをメモリ上に置き、普段のログイン状態や Cookie を引き継がない |
-| `--headless` | 画面を出さない。見ながら確かめたいときは、各自の設定からこのオプションを外す |
+| `--headless` | 画面を出さない |
 | node から起動 | Windows で `npx` を直接起動すると失敗することがあるため |
 
 - ブラウザは **Google Chrome** を使う（Playwright MCP の既定）。入っていなければ Chrome をインストールする。

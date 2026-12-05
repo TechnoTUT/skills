@@ -27,7 +27,7 @@
 | PR を作る前・再レビューを頼む前、他人の PR のレビュー、PR 本文・issue | `pr-review` |
 | ブラウザで画面を操作して確かめる（Playwright MCP） | <このプロジェクトの手順があれば書く> |
 
-スキルの場所: Claude Code ではプラグインの `skills:git-workflow` などとして、Codex・Antigravity ではユーザーのスキルとして入っている。見つからない場合は `gh api repos/TechnoTUT/skills/contents/skills/<名前>/SKILL.md -H "Accept: application/vnd.github.raw"` で読む。
+スキルの場所: Claude Code ではプラグインの `technotut:git-workflow` などとして、Codex・Antigravity ではユーザーのスキルとして入っている。見つからない場合は `gh api repos/TechnoTUT/skills/contents/skills/<名前>/SKILL.md -H "Accept: application/vnd.github.raw"` で読む。
 
 ## 確認コマンド
 

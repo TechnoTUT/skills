@@ -1,8 +1,11 @@
 // リポジトリのモード判定。
-// mikawa-pbl/pbl-app-* はチーム単位のモノレポなので「pbl-app モード」、それ以外は「汎用モード」。
+// - technotut: TechnoTUT/* のリポジトリ。サークル固有のスキル・MCP を有効にする
+// - pbl-app:   mikawa-pbl/pbl-app-*。チーム単位のモノレポ。サークル固有のものは使わない
+// - generic:   それ以外。サークル固有のものは使わない
 import { execFileSync } from "node:child_process";
 
 const PBL_APP = /^mikawa-pbl\/pbl-app-[^/]+$/i;
+const TECHNOTUT = /^technotut\/[^/]+$/i;
 
 /** remote URL から "owner/repo" を取り出す。https / ssh (git@host:owner/repo) / ssh:// に対応。 */
 export function parseRemote(url) {
@@ -23,7 +26,9 @@ export function parseRemote(url) {
 }
 
 export function modeForSlug(slug) {
-  return slug && PBL_APP.test(slug) ? "pbl-app" : "generic";
+  if (slug && PBL_APP.test(slug)) return "pbl-app";
+  if (slug && TECHNOTUT.test(slug)) return "technotut";
+  return "generic";
 }
 
 export function git(cwd, ...args) {

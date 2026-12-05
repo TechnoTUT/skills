@@ -6,7 +6,7 @@ import { stdioCommand } from "./servers.mjs";
 
 /** Claude Code プラグイン用 .mcp.json の内容。 */
 export function toClaudePlugin(servers) {
-  const launcher = "${CLAUDE_PLUGIN_ROOT}/bin/npx-launch.mjs";
+  const launcher = "${CLAUDE_PLUGIN_ROOT}/bin/mcp-launch.mjs";
   const mcpServers = {};
   for (const s of servers) {
     mcpServers[s.name] = s.type === "http" ? { type: "http", url: s.url } : stdioCommand(s, launcher);
@@ -21,7 +21,9 @@ export function userPaths(home, env = {}) {
   return {
     copilot: { mcp: join(copilotHome, "mcp-config.json"), detect: copilotHome },
     codex: { mcp: join(codexHome, "config.toml"), detect: codexHome, skills: join(home, ".agents", "skills") },
+    claude: { settings: join(env.CLAUDE_CONFIG_DIR || join(home, ".claude"), "settings.json"), detect: env.CLAUDE_CONFIG_DIR || join(home, ".claude") },
     antigravity: {
+      settings: join(home, ".gemini", "antigravity-cli", "settings.json"),
       mcp: join(home, ".gemini", "config", "mcp_config.json"),
       detect: join(home, ".gemini"),
       skills: join(home, ".gemini", "config", "skills"),
@@ -34,6 +36,7 @@ export const TOOLS = ["copilot", "codex", "antigravity"];
 /** ツールごとの1サーバ分のエントリ。 */
 export function entryFor(tool, server, launcherPath) {
   if (server.type === "http") {
+    if (tool === "claude") return { type: "http", url: server.url };
     if (tool === "copilot") return { type: "http", url: server.url, tools: ["*"] };
     if (tool === "antigravity") return { url: server.url };
     if (tool === "codex") return { url: server.url };
@@ -90,4 +93,16 @@ export function mergeToml(text, entries, { remove = false } = {}) {
 
 export function mergeFor(tool, text, entries, opts) {
   return tool === "codex" ? mergeToml(text, entries, opts) : mergeJson(text, entries, opts);
+}
+
+/**
+ * プロジェクト単位の MCP 設定（サークル固有のサーバを TechnoTUT のリポジトリにだけ入れるため）。
+ * .mcp.json は Claude Code と VS Code Copilot（ワークスペース直下の .mcp.json）が読む。
+ */
+export function projectTargets(root) {
+  return [
+    { tool: "claude", label: "Claude Code・Copilot", rel: ".mcp.json" },
+    { tool: "codex", label: "Codex", rel: ".codex/config.toml" },
+    { tool: "antigravity", label: "Antigravity", rel: ".agents/mcp_config.json" },
+  ].map((t) => ({ ...t, file: join(root, ...t.rel.split("/")) }));
 }

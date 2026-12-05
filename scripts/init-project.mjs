@@ -4,12 +4,16 @@
 //   汎用:    node scripts/init-project.mjs [プロジェクトのパス]
 //   pbl-app: node scripts/init-project.mjs [パス] --team <teams/ 内のフォルダ名> [--team-label <表記>]
 //
+// remote が TechnoTUT/* のときだけ、サークル固有のスキル・MCP（scope: technotut）をプロジェクト単位で入れる。
 // pbl-app（remote が mikawa-pbl/pbl-app-*）ではチーム単位で設定し、共通部分は編集しない。
-import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, lstatSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, lstatSync, readdirSync, rmSync, cpSync } from "node:fs";
 import { join, dirname, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { detectRepo, git } from "./lib/repo.mjs";
+import { loadDefinitions, circleServers } from "./lib/servers.mjs";
+import { projectTargets, entryFor, mergeFor } from "./lib/targets.mjs";
+import { loadSecrets, claudeDenyRules, mergeDenySettings } from "./lib/secrets.mjs";
 
 const agentRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const template = (name) => readFileSync(join(agentRoot, "templates", name), "utf8");
@@ -60,7 +64,54 @@ export function initGeneric(root) {
   if (appendLines(gitignore, ignoreLines, snippet.filter((l) => l.startsWith("#")).join("\n"))) {
     done.push(".gitignore に .playwright-mcp/ を追記しました。");
   }
+  // シークレットを読ませない（Claude Code。commit すれば npm run setup をしていないメンバーにも効く）
+  const settingsFile = join(root, ".claude", "settings.json");
+  const before = existsSync(settingsFile) ? readFileSync(settingsFile, "utf8") : "";
+  const after = mergeDenySettings(before, claudeDenyRules(loadSecrets(agentRoot), "project"));
+  if (after !== before) {
+    mkdirSync(dirname(settingsFile), { recursive: true });
+    writeFileSync(settingsFile, after);
+    done.push(`.claude/settings.json に、.env などのシークレットを読ませない設定を${before ? "追記" : "作成"}しました。`);
+  }
   checkClaudeMd(root, "AGENTS.md", notes);
+  return { done, notes };
+}
+
+const MARKER = ".technotut-skills"; // このリポジトリが置いたスキルの目印
+
+/** TechnoTUT/* のリポジトリ用: サークル固有の MCP とスキルをプロジェクト単位で入れる（commit して共有する）。 */
+export function initCircle(root, { servers = circleServers(loadDefinitions(agentRoot)), skillsDir = join(agentRoot, "circle", "skills") } = {}) {
+  const done = [];
+  const notes = [];
+  if (servers.length) {
+    for (const target of projectTargets(root)) {
+      const entries = Object.fromEntries(servers.map((s) => [s.name, entryFor(target.tool, s)]));
+      const before = existsSync(target.file) ? readFileSync(target.file, "utf8") : "";
+      const after = mergeFor(target.tool, before, entries); // 管理対象の名前だけを書き換え、他の設定は残す
+      if (after === before) continue;
+      mkdirSync(dirname(target.file), { recursive: true });
+      writeFileSync(target.file, after);
+      done.push(`${target.rel}（${target.label}）にサークル固有の MCP（${servers.map((s) => s.name).join(", ")}）を${before ? "追記" : "作成"}しました。`);
+    }
+    notes.push("Claude Code では、プロジェクトの .mcp.json のサーバを初回に承認する必要があります（/mcp で確認）。Codex は信頼済みのプロジェクトでだけ .codex/config.toml を読みます。");
+  }
+  const skills = existsSync(skillsDir)
+    ? readdirSync(skillsDir, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(skillsDir, d.name, "SKILL.md"))).map((d) => d.name)
+    : [];
+  for (const base of [".claude/skills", ".agents/skills"]) {
+    for (const name of skills) {
+      const dest = join(root, ...base.split("/"), name);
+      if (existsSync(dest) && !existsSync(join(dest, MARKER))) {
+        notes.push(`${base}/${name} に同名の別スキルがあるので変更しません。`);
+        continue;
+      }
+      rmSync(dest, { recursive: true, force: true });
+      cpSync(join(skillsDir, name), dest, { recursive: true });
+      writeFileSync(join(dest, MARKER), "TechnoTUT/skills が管理しています。init-project を再実行すると更新されます。\n");
+      done.push(`${base}/${name} にサークル固有のスキルを置きました。`);
+    }
+  }
+  if (done.length) done.push("これらのファイルを commit すると、このリポジトリを使うメンバー全員に届きます。");
   return { done, notes };
 }
 
@@ -112,6 +163,7 @@ export function initPblApp(root, teamArg, teamLabel) {
   git(root, "check-ignore", "-q", "--", "AGENTS.md"); // 除外が効いていなければ例外
 
   checkClaudeMd(root, `teams/${team}/AGENTS.md`, notes);
+  notes.push("pbl-app のルートの .claude/ は共通部分なので、シークレットの読み取り禁止は各自の npm run setup（ユーザー全体の設定）で入れてください。");
   return { done, notes };
 }
 
@@ -129,9 +181,23 @@ function main() {
     return;
   }
   const repo = detectRepo(resolve(positionals[0] ?? process.cwd()));
-  console.log(`対象: ${repo.root}（${repo.slug ?? "remote なし"}、${repo.mode === "pbl-app" ? "pbl-app モード" : "汎用モード"}）`);
-  if (repo.mode === "generic" && opt.team) console.log("汎用モードではチームを使わないので、--team は無視します。");
-  const { done, notes } = repo.mode === "pbl-app" ? initPblApp(repo.root, opt.team, opt["team-label"]) : initGeneric(repo.root);
+  if (resolve(repo.root) === resolve(agentRoot)) {
+    // ここのルートの .mcp.json はプラグインとして全ユーザーに配る設定なので、サークル固有のものを混ぜない
+    throw new Error("TechnoTUT/skills 自身には実行できません。開発中のプロジェクトのパスを指定してください。");
+  }
+  const label = { "pbl-app": "pbl-app モード", technotut: "TechnoTUT モード（サークル固有のスキル・MCP を有効化）", generic: "汎用モード" }[repo.mode];
+  console.log(`対象: ${repo.root}（${repo.slug ?? "remote なし"}、${label}）`);
+  if (repo.mode !== "pbl-app" && opt.team) console.log("チームを使うのは pbl-app だけなので、--team は無視します。");
+  let result;
+  if (repo.mode === "pbl-app") result = initPblApp(repo.root, opt.team, opt["team-label"]);
+  else {
+    result = initGeneric(repo.root);
+    if (repo.mode === "technotut") {
+      const circle = initCircle(repo.root);
+      result = { done: [...result.done, ...circle.done], notes: [...result.notes, ...circle.notes] };
+    }
+  }
+  const { done, notes } = result;
   for (const d of done) console.log(`- ${d}`);
   for (const n of notes) console.log(`! ${n}`);
   console.log("新しいエージェントのセッションをリポジトリのルートで開始してください。");

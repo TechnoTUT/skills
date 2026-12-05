@@ -23,17 +23,17 @@ const plugin = JSON.parse(readFileSync(join(root, ".claude-plugin/plugin.json"),
 const market = JSON.parse(readFileSync(join(root, ".claude-plugin/marketplace.json"), "utf8"));
 if (!market.plugins.some((p) => p.name === plugin.name)) errors.push("marketplace.json に plugin.json と同じ名前のプラグインがありません");
 
-for (const dir of readdirSync(join(root, "skills"), { withFileTypes: true }).filter((d) => d.isDirectory())) {
-  const file = join(root, "skills", dir.name, "SKILL.md");
+for (const base of ["skills", "circle/skills"]) for (const dir of readdirSync(join(root, base), { withFileTypes: true }).filter((d) => d.isDirectory())) {
+  const file = join(root, base, dir.name, "SKILL.md");
   if (!existsSync(file)) {
-    errors.push(`skills/${dir.name}/SKILL.md がありません`);
+    errors.push(`${base}/${dir.name}/SKILL.md がありません`);
     continue;
   }
-  const fm = readFileSync(file, "utf8").match(/^---\n([\s\S]*?)\n---\n/);
+  const fm = readFileSync(file, "utf8").replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n/);
   const name = fm?.[1].match(/^name:\s*(.+)$/m)?.[1].trim();
   const desc = fm?.[1].match(/^description:\s*(.+)$/m)?.[1].trim();
-  if (name !== dir.name) errors.push(`skills/${dir.name}/SKILL.md: name がフォルダ名と一致しません (${name})`);
-  if (!desc) errors.push(`skills/${dir.name}/SKILL.md: description がありません`);
+  if (name !== dir.name) errors.push(`${base}/${dir.name}/SKILL.md: name がフォルダ名と一致しません (${name})`);
+  if (!desc) errors.push(`${base}/${dir.name}/SKILL.md: description がありません`);
 }
 
 for (const f of files.filter((f) => f.endsWith(".md"))) {
