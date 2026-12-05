@@ -1,9 +1,12 @@
 {
-  "$comment": "Claude Code のプラグインの定義。scope: global は npm run setup がユーザー全体に、technotut は init-project が TechnoTUT/* のリポジトリにだけ入れる。skills を書いたものは、Claude Code 以外のツール（Codex・Antigravity）にもスキルをコピーする（global のみ）。",
+  "$comment": "Claude Code のプラグインの定義。scope: global は npm run setup がユーザー全体に、technotut は init-project が TechnoTUT/* のリポジトリにだけ入れる。skills を書いたものは、Claude Code 以外のツール（Codex・Antigravity）にもスキルをコピーする（global のみ）。builtin: true は Claude Code に最初から登録されている公式のマーケットプレイスで、settings.json の extraKnownMarketplaces には書かない。lsp は言語サーバーのプラグインで、setup が言語サーバー本体も導入する。",
   "plugins": {
     "technotut": { "scope": "global", "marketplace": "skills", "repo": "TechnoTUT/skills" },
     "technotut-dev": { "scope": "technotut", "marketplace": "skills", "repo": "TechnoTUT/skills" },
     "yomiyasu": { "scope": "global", "marketplace": "yomiyasu", "repo": "nanaism/yomiyasu", "skills": "skills" },
-    "cloudflare": { "scope": "technotut", "marketplace": "cloudflare", "repo": "cloudflare/skills" }
+    "cloudflare": { "scope": "technotut", "marketplace": "cloudflare", "repo": "cloudflare/skills" },
+    "rust-analyzer-lsp": { "scope": "global", "marketplace": "claude-plugins-official", "repo": "anthropics/claude-plugins-official", "builtin": true, "lsp": "rust-analyzer" },
+    "gopls-lsp": { "scope": "global", "marketplace": "claude-plugins-official", "repo": "anthropics/claude-plugins-official", "builtin": true, "lsp": "gopls" },
+    "typescript-lsp": { "scope": "global", "marketplace": "claude-plugins-official", "repo": "anthropics/claude-plugins-official", "builtin": true, "lsp": "typescript-language-server" }
   }
 }

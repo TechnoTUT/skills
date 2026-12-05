@@ -19,12 +19,13 @@ export function mergePluginSettings(text, plugins, { remove = false } = {}) {
   settings.extraKnownMarketplaces ??= {};
   settings.enabledPlugins ??= {};
   for (const p of plugins) {
+    // builtin（Claude Code の公式マーケットプレイス）は最初から登録されているので、登録を書かず、消しもしない
     if (remove) {
       delete settings.enabledPlugins[p.id];
       const stillUsed = Object.keys(settings.enabledPlugins).some((id) => id.endsWith(`@${p.marketplace}`));
-      if (!stillUsed) delete settings.extraKnownMarketplaces[p.marketplace];
+      if (!stillUsed && !p.builtin) delete settings.extraKnownMarketplaces[p.marketplace];
     } else {
-      settings.extraKnownMarketplaces[p.marketplace] = { source: { source: "github", repo: p.repo }, autoUpdate: true };
+      if (!p.builtin) settings.extraKnownMarketplaces[p.marketplace] = { source: { source: "github", repo: p.repo }, autoUpdate: true };
       settings.enabledPlugins[p.id] = true;
     }
   }

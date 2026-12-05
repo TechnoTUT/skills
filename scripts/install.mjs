@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // ユーザー全体（全リポジトリ）の設定を入れる。サークル固有のものは init-project が TechnoTUT のリポジトリにだけ入れる。
-//   Claude Code: プラグイン（technotut・yomiyasu。自動更新オン）と、シークレットの読み取り禁止
+//   Claude Code: プラグイン（technotut・yomiyasu・言語サーバー。自動更新オン）と、シークレットの読み取り禁止
+//   言語サーバー: rust-analyzer・gopls・typescript-language-server（Claude Code の LSP プラグイン用）
 //   Copilot / Codex / Antigravity: MCP サーバ・スキル・シークレットの読み取り禁止
 //   astryx: CLI とスキル
 //
 //   node scripts/install.mjs [--tools copilot,codex,antigravity] [--dry-run] [--uninstall]
-//                            [--skip-plugins] [--skip-skills] [--skip-secrets] [--skip-astryx] [--home <dir>]
+//                            [--skip-plugins] [--skip-skills] [--skip-secrets] [--skip-astryx] [--skip-lsp] [--home <dir>]
 import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync, rmSync, readdirSync, statSync, accessSync, constants } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
@@ -29,13 +30,14 @@ const { values: opt } = parseArgs({
     "skip-plugins": { type: "boolean", default: false },
     "skip-astryx": { type: "boolean", default: false },
     "skip-secrets": { type: "boolean", default: false },
+    "skip-lsp": { type: "boolean", default: false },
     home: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
 
 if (opt.help) {
-  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 8).join("\n").replace(/^\/\/ ?/gm, ""));
+  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 9).join("\n").replace(/^\/\/ ?/gm, ""));
   process.exit(0);
 }
 
@@ -76,8 +78,10 @@ function writeWithBackup(file, content) {
 
 const shell = process.platform === "win32";
 const run = (cmd, args, { quiet = false } = {}) => spawnSync(cmd, args, { stdio: quiet ? "ignore" : "inherit", shell });
-const hasCommand = (cmd) => run(cmd, ["--version"], { quiet: true }).status === 0;
+const hasCommand = (cmd, args = ["--version"]) => run(cmd, args, { quiet: true }).status === 0;
 const globalPlugins = loadPlugins(repoRoot, "global");
+const localPrefix = join(home, ".local");
+const localBin = join(localPrefix, "bin");
 
 // 0. Claude Code のプラグイン（全リポジトリ）。自動更新は settings.json の extraKnownMarketplaces で有効にする
 //    `claude plugin marketplace add` は settings.json の登録を autoUpdate 抜きで書き直すため、
@@ -216,34 +220,83 @@ if (!opt["skip-skills"]) {
 }
 
 // 4. astryx（CLI + ユーザー単位のスキル）
-//    npm のグローバルの導入先に書き込めない（Linux・macOS で /usr/local など）ときは、sudo を使わずに ~/.local に入れる。
 if (!opt["skip-astryx"] && !opt.uninstall) {
   console.log("\nastryx");
-  const localPrefix = join(home, ".local");
-  const localBin = join(localPrefix, "bin");
-  const localAstryx = join(localBin, "astryx");
-  let astryx = hasCommand("astryx") ? "astryx" : !shell && existsSync(localAstryx) ? localAstryx : null;
-  if (!astryx) {
-    const args = ["i", "-g", "@astryxdesign/cli"];
-    if (!shell && !globalPrefixWritable()) args.push("--prefix", localPrefix);
-    log(`  npm ${args.join(" ")}`);
-    if (!dry && run("npm", args).status !== 0) {
-      console.error(`  astryx CLI を入れられませんでした。手動で npm ${args.join(" ")} を実行します。`);
-      process.exitCode = 1;
-    } else if (args.includes("--prefix")) {
-      astryx = localAstryx;
-      const onPath = (process.env.PATH ?? "").split(":").includes(localBin);
-      if (!onPath) console.warn(`  ${localBin} が PATH にありません。シェルの設定に export PATH="$HOME/.local/bin:$PATH" を追加します。`);
-    } else {
-      astryx = "astryx";
-    }
-  } else {
-    console.log("  CLI は導入済みです。");
-  }
+  let astryx = hasCommand("astryx") ? "astryx" : !shell && existsSync(join(localBin, "astryx")) ? join(localBin, "astryx") : null;
+  if (astryx) console.log("  CLI は導入済みです。");
+  else astryx = npmGlobalInstall(["@astryxdesign/cli"], "astryx");
   log("  astryx init --user（~/.agents/skills/astryx とリンクを作成・更新）");
   if (!dry && astryx && !opt.home && run(astryx, ["init", "--user"]).status !== 0) {
     console.error("  astryx init --user に失敗しました。");
     process.exitCode = 1;
+  }
+}
+
+// 5. 言語サーバー（Claude Code の LSP プラグインが PATH から起動する本体）
+//    Rust と Go は、ツールチェーンが導入済みの場合のみ導入する。未導入なら案内のみを表示する。
+if (!opt["skip-lsp"] && !opt["skip-plugins"] && !opt.uninstall && !opt.home && existsSync(paths.claude.detect)) {
+  console.log("\n[Claude Code] 言語サーバー");
+  const goBin = hasCommand("go", ["version"]) ? join(spawnSync("go", ["env", "GOPATH"], { encoding: "utf8", shell }).stdout?.trim() ?? "", "bin") : null;
+  for (const p of globalPlugins.filter((x) => x.lsp)) {
+    const bin = p.lsp;
+    if (hasCommand(bin, bin === "gopls" ? ["version"] : ["--version"])) {
+      console.log(`  導入済み: ${bin}`);
+      continue;
+    }
+    // PATH にない導入先にある場合は、PATH の設定のみを案内する
+    const offPath = [localBin, goBin].filter(Boolean).find((dir) => existsSync(join(dir, shell ? `${bin}.exe` : bin)) || existsSync(join(dir, `${bin}.cmd`)));
+    if (offPath) {
+      console.log(`  導入済み: ${bin}`);
+      warnIfNotOnPath(offPath);
+      continue;
+    }
+    if (bin === "typescript-language-server") {
+      npmGlobalInstall(["typescript-language-server", "typescript"], bin);
+    } else if (bin === "rust-analyzer") {
+      if (!hasCommand("rustup")) {
+        console.log("  rustup がないため省略: rust-analyzer。Rust を導入したあとに再実行します。");
+        continue;
+      }
+      log("  rustup component add rust-analyzer");
+      if (!dry && run("rustup", ["component", "add", "rust-analyzer"]).status !== 0) console.warn("  rust-analyzer を導入できませんでした。");
+    } else if (bin === "gopls") {
+      if (!goBin) {
+        console.log("  go がないため省略: gopls。Go を導入したあとに再実行します。");
+        continue;
+      }
+      log("  go install golang.org/x/tools/gopls@latest");
+      if (!dry && run("go", ["install", "golang.org/x/tools/gopls@latest"]).status !== 0) {
+        console.warn("  gopls を導入できませんでした。");
+        continue;
+      }
+      if (goBin) warnIfNotOnPath(goBin);
+    }
+  }
+}
+
+/**
+ * npm のパッケージをグローバルに導入し、起動に使うコマンドを返す（失敗時は null）。
+ * グローバルの導入先に書き込めない（Linux・macOS で /usr/local など）ときは、sudo を使わずに ~/.local に入れる。
+ */
+function npmGlobalInstall(pkgs, bin) {
+  const args = ["i", "-g", ...pkgs];
+  if (!shell && !globalPrefixWritable()) args.push("--prefix", localPrefix);
+  log(`  npm ${args.join(" ")}`);
+  if (dry) return bin;
+  if (run("npm", args).status !== 0) {
+    console.error(`  ${bin} を導入できませんでした。手動で npm ${args.join(" ")} を実行します。`);
+    process.exitCode = 1;
+    return null;
+  }
+  if (!args.includes("--prefix")) return bin;
+  warnIfNotOnPath(localBin);
+  return join(localBin, bin);
+}
+
+function warnIfNotOnPath(dir) {
+  const sep = shell ? ";" : ":";
+  if (!(process.env.PATH ?? "").split(sep).includes(dir)) {
+    console.warn(`  ${dir} が PATH にありません。シェルの設定で PATH に追加します。例: export PATH="${dir}:$PATH"`);
   }
 }
 
