@@ -6,7 +6,7 @@ TechnoTUT の開発で使う AI エージェントの設定を一括で導入し
 | --- | --- |
 | Model Context Protocol (MCP) サーバ | Context7・Playwright。pbl-app では django-ai-boost も使用 |
 | スキル | git-workflow・pr-review・testing・design-doc・progress-report・code-style・writing-style・ui-style・yomiyasu |
-| 外部のスキル | brainstorming・subagent-driven-development・software-architecture・prompt-engineering・canvas-design |
+| 外部のスキル | brainstorming・writing-plans・systematic-debugging・verification-before-completion・subagent-driven-development・software-architecture・prompt-engineering・canvas-design |
 | 言語サーバー | Claude Code の LSP プラグイン rust-analyzer-lsp・gopls-lsp・typescript-lsp・pyright-lsp と、その本体 |
 | astryx | デザインシステムの CLI `@astryxdesign/cli` とスキル |
 | AGENTS.md の雛形 | 開発中のプロジェクトに配置する、エージェント向けの入口 |
@@ -119,12 +119,16 @@ Claude Code の公式マーケットプレイス claude-plugins-official の LSP
 | スキル | 内容 | 出所 | ライセンス |
 | --- | --- | --- | --- |
 | brainstorming | 質問と案の比較で、曖昧な構想を設計にまとめる | obra/superpowers | MIT |
+| writing-plans | 設計をもとに、小さなタスクに分けた実装計画を書く | obra/superpowers | MIT |
+| systematic-debugging | 原因を特定してから修正する、不具合の調査の手順 | obra/superpowers | MIT |
+| verification-before-completion | 完了と報告する前に、検証のコマンドを実行して結果を確かめる | obra/superpowers | MIT |
 | subagent-driven-development | タスクごとにサブエージェントを起動し、間にレビューを挟んで実装する | NeoLabHQ/context-engineering-kit | GPL-3.0 |
 | software-architecture | Clean Architecture・SOLID などの設計の指針 | NeoLabHQ/context-engineering-kit | GPL-3.0 |
 | prompt-engineering | コマンド・スキル・サブエージェント向けのプロンプトの書き方 | NeoLabHQ/context-engineering-kit | GPL-3.0 |
 | canvas-design | ポスターなどの静止画を PNG・PDF で作成する | anthropics/skills | Apache-2.0 |
 
 - 外部のスキルは英語  上流のまま導入するため、本文は英語です。このリポジトリの規約と食い違う場合は、プロジェクトの AGENTS.md と自前のスキルを優先します。
+- executing-plans は導入しない  writing-plans が案内する実行方法のうち、executing-plans は superpowers 版の subagent-driven-development のスクリプトを前提にします。導入している subagent-driven-development は NeoLabHQ 版で、名前も重なるため導入しません。計画は subagent-driven-development か、通常のエージェントの作業で実行します。
 - software-architecture は廃止前の版  上流では2026年3月にスキルから rules に移行しました。廃止の直前の版に固定しています。
 - name の変更  SKILL.md の name をフォルダ名に合わせて導入します。上流の name が `ddd:software-architecture` のようにプラグイン名を含む場合があるためです。
 
