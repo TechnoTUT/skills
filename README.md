@@ -61,7 +61,7 @@ npm run setup
 - 設定フォルダがあるツールだけを自動で選びます。`--tools copilot,codex` のように指定もできます。
 - **既存の設定は残します。** 書き換えるのは `context7` と `playwright` の項目だけで、各自が付けた API キー（`headers` など）は引き継ぎます。書き込む前に `*.bak-<日時>` のバックアップを作ります。
 - スキルは、このリポジトリの `skills/` と yomiyasu（`~/.cache/technotut-skills/` に clone して取り込む）を置きます。同じ名前のスキルを自分で置いている場合は、上書きせずにスキップします。
-- astryx の CLI が無ければ `npm i -g @astryxdesign/cli` で入れ、`astryx init --user` でスキルを置きます（`--skip-astryx` で省略）。
+- astryx の CLI が無ければ `npm i -g @astryxdesign/cli` で入れ、`astryx init --user` でスキルを置きます（`--skip-astryx` で省略）。npm のグローバルの導入先に書き込めないとき（Linux・macOS で `/usr/local` など）は、sudo を使わずに `~/.local` に入れます。`~/.local/bin` が PATH に無ければ、案内を表示します。
 - 取り外すときは `npm run setup -- --uninstall` です。
 - **このフォルダを移動したら、もう一度 `npm run setup` を実行します。** Playwright の起動に、このフォルダ内のファイルを使うためです。
 - 更新は `git pull` だけで反映されます（Playwright MCP の版などは、起動のたびに `package.json` から読みます）。サーバやスキルが増えたとき、yomiyasu のスキルを新しくしたいときは `npm run setup` も実行します。

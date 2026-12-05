@@ -6,7 +6,7 @@
 //
 //   node scripts/install.mjs [--tools copilot,codex,antigravity] [--dry-run] [--uninstall]
 //                            [--skip-plugins] [--skip-skills] [--skip-secrets] [--skip-astryx] [--home <dir>]
-import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync, rmSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync, rmSync, readdirSync, statSync, accessSync, constants } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -216,22 +216,52 @@ if (!opt["skip-skills"]) {
 }
 
 // 4. astryx（CLI + ユーザー単位のスキル）
+//    npm のグローバルの導入先に書き込めない（Linux・macOS で /usr/local など）ときは、sudo を使わずに ~/.local に入れる。
 if (!opt["skip-astryx"] && !opt.uninstall) {
   console.log("\nastryx");
-  if (!hasCommand("astryx")) {
-    log("  npm i -g @astryxdesign/cli");
-    if (!dry && run("npm", ["i", "-g", "@astryxdesign/cli"]).status !== 0) {
-      console.error("  astryx CLI を入れられませんでした。手動で npm i -g @astryxdesign/cli を実行します。");
+  const localPrefix = join(home, ".local");
+  const localBin = join(localPrefix, "bin");
+  const localAstryx = join(localBin, "astryx");
+  let astryx = hasCommand("astryx") ? "astryx" : !shell && existsSync(localAstryx) ? localAstryx : null;
+  if (!astryx) {
+    const args = ["i", "-g", "@astryxdesign/cli"];
+    if (!shell && !globalPrefixWritable()) args.push("--prefix", localPrefix);
+    log(`  npm ${args.join(" ")}`);
+    if (!dry && run("npm", args).status !== 0) {
+      console.error(`  astryx CLI を入れられませんでした。手動で npm ${args.join(" ")} を実行します。`);
       process.exitCode = 1;
+    } else if (args.includes("--prefix")) {
+      astryx = localAstryx;
+      const onPath = (process.env.PATH ?? "").split(":").includes(localBin);
+      if (!onPath) console.warn(`  ${localBin} が PATH にありません。シェルの設定に export PATH="$HOME/.local/bin:$PATH" を追加します。`);
+    } else {
+      astryx = "astryx";
     }
   } else {
     console.log("  CLI は導入済みです。");
   }
   log("  astryx init --user（~/.agents/skills/astryx とリンクを作成・更新）");
-  if (!dry && process.exitCode !== 1 && !opt.home && run("astryx", ["init", "--user"]).status !== 0) {
+  if (!dry && astryx && !opt.home && run(astryx, ["init", "--user"]).status !== 0) {
     console.error("  astryx init --user に失敗しました。");
     process.exitCode = 1;
   }
+}
+
+/** npm のグローバルの導入先（<prefix>/lib/node_modules）に書き込めるか。 */
+function globalPrefixWritable() {
+  const r = spawnSync("npm", ["prefix", "-g"], { encoding: "utf8", shell });
+  if (r.status !== 0) return true; // 分からなければ通常どおり入れてみる
+  const prefix = r.stdout.trim();
+  for (const dir of [join(prefix, "lib", "node_modules"), join(prefix, "lib"), prefix]) {
+    if (!existsSync(dir)) continue;
+    try {
+      accessSync(dir, constants.W_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 console.log(
