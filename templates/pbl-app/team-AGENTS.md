@@ -30,6 +30,8 @@
 | --- | --- |
 | ブランチ準備、コミット・push、日次集約・マージ | `git-workflow`（pbl-app 用の手順を含む） |
 | PR を作る前・再レビュー前、外部レビュー、PR 本文・issue | `pr-review`（pbl-app 用の補足を含む） |
+| 日本語の文章（ドキュメント・PR・コミットメッセージ・画面の文言）を書く | `writing-style` |
+| 画面・コンポーネントを作る・直す | `ui-style` |
 
 スキルの場所: Claude Code ではプラグインの `technotut:git-workflow` などとして、Codex・Antigravity ではユーザーのスキルとして入っている。見つからない場合は `gh api repos/TechnoTUT/skills/contents/skills/<名前>/SKILL.md -H "Accept: application/vnd.github.raw"` で読む。
 

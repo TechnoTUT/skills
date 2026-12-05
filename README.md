@@ -5,7 +5,7 @@ TechnoTUT で開発するときの AI エージェント（Claude Code / VS Code
 | 入るもの | 内容 |
 | --- | --- |
 | MCP サーバ | **Context7**、**Playwright** |
-| スキル | **git-workflow**、**pr-review**、**yomiyasu** |
+| スキル | **git-workflow**、**pr-review**、**writing-style**、**ui-style**、**yomiyasu** |
 | astryx | デザインシステムの CLI（`@astryxdesign/cli`）とスキル |
 | AGENTS.md の雛形 | 開発中のプロジェクトに置く、エージェント向けの入口 |
 | PR・issue のテンプレート | PR 本文・バグ報告・機能要望の雛形 |
@@ -34,7 +34,7 @@ Claude Code の中で次を実行します。
 ターミナルからなら `claude plugin marketplace add TechnoTUT/skills` → `claude plugin install technotut@skills` です。
 
 - `/mcp`（または `claude mcp list`）で確認できます。`plugin:technotut:context7` と `plugin:technotut:playwright` が `Connected` になれば成功です。
-- スキルは `/technotut:git-workflow`・`/technotut:pr-review` として使えます。
+- スキルは `/technotut:git-workflow`・`/technotut:pr-review`・`/technotut:writing-style`・`/technotut:ui-style` として使えます。
 - **自動更新をオンにします。** GitHub のマーケットプレイスは、既定では自動更新がオフです。`/plugin` → Marketplaces → `skills` を選び、auto-update をオンにします。オフのままなら、`/plugin marketplace update skills` で手動で取り込みます。
 - プラグインには版番号を付けていないので、main への commit がそのまま更新として届きます。
 - **yomiyasu** は別のマーケットプレイスのプラグインです。下の `npm run setup` を実行すると、`~/.claude/settings.json` へのマーケットプレイス（自動更新オン）の登録と `yomiyasu@yomiyasu` の導入まで済みます。手動で入れるなら `/plugin marketplace add nanaism/yomiyasu` → `/plugin install yomiyasu@yomiyasu` です。
