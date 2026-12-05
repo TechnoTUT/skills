@@ -47,6 +47,7 @@ export function entryFor(tool, server, launcherPath) {
   }
   const cmd = stdioCommand(server, launcherPath);
   if (tool === "copilot") return { type: "local", ...cmd, tools: ["*"] };
+  if (tool === "vscode") return { type: "stdio", ...cmd };
   return cmd;
 }
 

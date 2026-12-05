@@ -1,5 +1,5 @@
 {
-  "$comment": "MCP サーバの唯一の定義元。stdio の npm パッケージの版は、scope に応じて package.json（global）または dev/package.json（technotut）の devDependencies で固定する。args の {root} はランチャーの1つ上のフォルダ（ルートまたは dev/）になる。scope: global（全リポジトリ）/ technotut（TechnoTUT/* のリポジトリだけ）。claude: false のものは Claude Code には入れない（同じものを別のプラグインが入れる場合）。サーバを追加・削除したり args や URL を変えたら npm run generate を実行する（版の更新だけなら不要）。",
+  "$comment": "MCP サーバの唯一の定義元。stdio の npm パッケージの版は、scope に応じて package.json（global）または dev/package.json（technotut）の devDependencies で固定する。args の {root} はランチャーの1つ上のフォルダ（ルートまたは dev/）になる。scope: global（全リポジトリ）/ technotut（TechnoTUT/* のリポジトリだけ）/ pbl-app（mikawa-pbl/pbl-app-* に init-project がローカル専用で書く）。type: command はランチャーを使わずに command と args で起動し、版は args の中で固定する。args の {project} は init-project がプロジェクトのパスに置換する。claude: false のものは Claude Code には入れない（同じものを別のプラグインが入れる場合）。サーバを追加・削除したり args や URL を変えたら npm run generate を実行する（版の更新だけなら不要）。",
   "servers": {
     "context7": {
       "description": "ライブラリの最新ドキュメント（API キーなし）",
@@ -37,6 +37,22 @@
       "type": "http",
       "url": "https://mcp.cloudflare.com/mcp",
       "claude": false
+    },
+    "django": {
+      "description": "Django のモデル・URL・設定・マイグレーションの参照（pbl-app 用。読み取り専用。https://github.com/vintasoftware/django-ai-boost）",
+      "scope": "pbl-app",
+      "type": "command",
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "{project}",
+        "--with",
+        "django-ai-boost==0.9.0",
+        "django-ai-boost",
+        "--settings",
+        "pbl_project.settings"
+      ]
     }
   }
 }

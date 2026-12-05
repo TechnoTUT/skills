@@ -4,7 +4,7 @@ TechnoTUT の開発で使う AI エージェントの設定を一括で導入し
 
 | 導入対象 | 内容 |
 | --- | --- |
-| Model Context Protocol (MCP) サーバ | Context7・Playwright |
+| Model Context Protocol (MCP) サーバ | Context7・Playwright。pbl-app では django-ai-boost も使用 |
 | スキル | git-workflow・pr-review・testing・design-doc・progress-report・code-style・writing-style・ui-style・yomiyasu |
 | 外部のスキル | brainstorming・subagent-driven-development・software-architecture・prompt-engineering・canvas-design |
 | 言語サーバー | Claude Code の LSP プラグイン rust-analyzer-lsp・gopls-lsp・typescript-lsp・pyright-lsp と、その本体 |
@@ -199,6 +199,11 @@ node <skills のパス>/scripts/init-project.mjs . --team invtechno --team-label
   `teams/<team>/AGENTS.md` への案内のみを記載した `AGENTS.md` を作成し、`.git/info/exclude` で Git の管理対象外にします。ルートの `.gitignore` などの共通部分は変更しません。
 - 既存の案内の利用\
   InvTechno の `setup_agent.py` で作成した案内が既にあれば、それを使用します。
+- Django の MCP\
+  [django-ai-boost](https://github.com/vintasoftware/django-ai-boost) を、ローカル専用の設定ファイルに追加します。モデル・URL・設定・マイグレーションを読み取り専用で参照できます。
+  - 書き込み先は `.mcp.json`・`.vscode/mcp.json`・`.codex/config.toml`・`.agents/mcp_config.json` で、`.git/info/exclude` で管理対象外にします。Git で追跡されているファイルには書き込みません。
+  - `uv run --with` で起動するため、pbl-app の依存関係は変更しません。uv が必要です。
+  - 設定の値はマスクされずに返ります。本番の環境変数を設定した環境では使用しません。
 - pbl-app 用の手順\
   各スキルは、pbl-app では `references/pbl-app.md` も読み込みます。ここには `<Team>/mmdd-dev/<user>` → `<Team>/mmdd` → main のブランチ運用や、`[<Team>]` の接頭辞などを記載しています。
 
@@ -242,7 +247,7 @@ npm run smoke:playwright   # Playwright MCP の動作確認。PASS と表示さ�
 | ファイル | 役割 |
 | --- | --- |
 | `secrets.json` | エージェントに読ませないファイルの一覧 |
-| `servers.json` | MCP サーバの唯一の定義。サークル固有のサーバには `"scope": "technotut"` を付与する。別のプラグインが Claude Code に導入するサーバには `"claude": false` を付与する |
+| `servers.json` | MCP サーバの唯一の定義。サークル固有のサーバには `"scope": "technotut"`、pbl-app 用のサーバには `"scope": "pbl-app"` を付与する。別のプラグインが Claude Code に導入するサーバには `"claude": false` を付与する。`"type": "command"` はランチャーを使わずに起動し、版は args の中で固定する |
 | `plugins.json` | 導入する Claude Code プラグイン。`"scope": "global"` は setup がユーザー設定に、`"technotut"` は init-project が TechnoTUT のリポジトリに登録する。`skills` を指定すると、そのフォルダのスキルを他のツールにも配置する。`builtin` は公式のマーケットプレイスで、登録を書き込まない。`lsp` は言語サーバーの本体のコマンド名 |
 | `external-skills.json` | 外部のスキル。`ref` はコミットの SHA で固定し、`license` も記述する。`npm run check` が形式を検証する |
 | `package.json`・`dev/package.json` の devDependencies | stdio サーバの版の正本。`@playwright/mcp`・`kubernetes-mcp-server` の版を完全に固定して記述する。Dependabot が更新の PR を作成する |

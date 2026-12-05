@@ -150,7 +150,39 @@ test("汎用・pbl-app ではサークル固有のものを入れない", () => 
   const pbl = repo();
   mkdirSync(join(pbl, "teams", "alpha"), { recursive: true });
   initPblApp(pbl, "alpha");
-  assert.ok(!existsSync(join(pbl, ".mcp.json")));
+  // pbl-app の .mcp.json には pbl-app 用のサーバのみを書く
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(pbl, ".mcp.json"), "utf8")).mcpServers), ["django"]);
   assert.ok(!existsSync(join(pbl, ".claude")));
   assert.ok(!existsSync(join(pbl, ".github")));
+});
+
+test("pbl-app: MCP をローカル専用で書き、exclude に追加し、2回目は変えない", () => {
+  const dir = repo();
+  mkdirSync(join(dir, "teams", "alpha"), { recursive: true });
+  initPblApp(dir, "alpha");
+  const claude = JSON.parse(readFileSync(join(dir, ".mcp.json"), "utf8")).mcpServers.django;
+  assert.equal(claude.command, "uv");
+  assert.ok(claude.args.includes(dir) && !claude.args.includes("{project}"));
+  assert.equal(JSON.parse(readFileSync(join(dir, ".vscode", "mcp.json"), "utf8")).servers.django.type, "stdio");
+  assert.equal(parse(readFileSync(join(dir, ".codex", "config.toml"), "utf8")).mcp_servers.django.command, "uv");
+  assert.ok(JSON.parse(readFileSync(join(dir, ".agents", "mcp_config.json"), "utf8")).mcpServers.django);
+  for (const rel of [".mcp.json", ".vscode/mcp.json", ".codex/config.toml", ".agents/mcp_config.json"]) {
+    g(dir, "check-ignore", "-q", "--", rel); // 除外されていなければ例外
+  }
+  const before = readFileSync(join(dir, ".mcp.json"), "utf8");
+  const second = initPblApp(dir, "alpha");
+  assert.ok(!second.done.some((d) => d.includes("MCP")));
+  assert.equal(readFileSync(join(dir, ".mcp.json"), "utf8"), before);
+});
+
+test("pbl-app: 追跡済みの設定ファイルには MCP を書かない", () => {
+  const dir = repo();
+  mkdirSync(join(dir, "teams", "alpha"), { recursive: true });
+  mkdirSync(join(dir, ".vscode"));
+  writeFileSync(join(dir, ".vscode", "mcp.json"), "{}\n");
+  g(dir, "add", ".vscode/mcp.json");
+  const r = initPblApp(dir, "alpha");
+  assert.equal(readFileSync(join(dir, ".vscode", "mcp.json"), "utf8"), "{}\n");
+  assert.ok(r.notes.some((n) => n.includes(".vscode/mcp.json")));
+  assert.ok(existsSync(join(dir, ".mcp.json")));
 });

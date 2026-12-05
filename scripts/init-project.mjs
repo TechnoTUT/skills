@@ -11,7 +11,7 @@ import { join, dirname, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { detectRepo, git } from "./lib/repo.mjs";
-import { loadDefinitions, devServers } from "./lib/servers.mjs";
+import { loadDefinitions, devServers, pblAppServers } from "./lib/servers.mjs";
 import { projectTargets, entryFor, mergeFor } from "./lib/targets.mjs";
 import { loadSecrets, claudeDenyRules, mergeDenySettings } from "./lib/secrets.mjs";
 import { loadPlugins, mergePluginSettings } from "./lib/plugins.mjs";
@@ -162,7 +162,38 @@ export function initDev(
   return { done, notes };
 }
 
-export function initPblApp(root, teamArg, teamLabel) {
+/**
+ * pbl-app 用の MCP（scope: pbl-app）。ルートの設定ファイルは共通部分なので、追跡されていないものにのみ書き、
+ * .git/info/exclude でローカル専用にする。args の {project} はプロジェクトの絶対パスに置換する。
+ */
+export const pblAppMcpTargets = (root) => [
+  { tool: "claude", label: "Claude Code", rel: ".mcp.json", file: join(root, ".mcp.json") },
+  ...projectTargets(root),
+];
+
+function initPblAppMcp(root, servers, done, notes) {
+  if (!servers.length) return [];
+  const resolved = servers.map((s) => ({ ...s, args: s.args.map((a) => a.replaceAll("{project}", root)) }));
+  const written = [];
+  for (const target of pblAppMcpTargets(root)) {
+    if (isTracked(root, target.rel)) {
+      notes.push(`${target.rel} は Git で追跡されている共通部分なので、${target.label} の MCP は追加しません。`);
+      continue;
+    }
+    written.push(`/${target.rel}`);
+    const entries = Object.fromEntries(resolved.map((s) => [s.name, entryFor(target.tool, s)]));
+    const prev = existsSync(target.file) ? readFileSync(target.file, "utf8") : "";
+    const next = mergeFor(target.tool, prev, entries);
+    if (next === prev) continue;
+    mkdirSync(dirname(target.file), { recursive: true });
+    writeFileSync(target.file, next);
+    done.push(`${target.rel}（${target.label}、ローカル専用）に pbl-app 用の MCP（${servers.map((s) => s.name).join(", ")}）を${prev ? "追記" : "作成"}しました。`);
+  }
+  notes.push("pbl-app 用の MCP は uv で起動します。Claude Code では初回にプロジェクトの .mcp.json の承認を求められます。");
+  return written;
+}
+
+export function initPblApp(root, teamArg, teamLabel, { servers = pblAppServers(loadDefinitions(agentRoot)) } = {}) {
   const done = [];
   const notes = [];
   if (!teamArg) throw new Error("pbl-app では --team <teams/ 内のフォルダ名> が必要です。");
@@ -201,11 +232,15 @@ export function initPblApp(root, teamArg, teamLabel) {
     done.push(`ルートに teams/${team}/AGENTS.md への案内（ローカル専用）を作成しました。`);
   }
 
-  // 3. ローカルの除外設定（ルートの .gitignore は共通部分なので使わない）
+  // 3. pbl-app 用の MCP（ローカル専用）
+  const mcpFiles = initPblAppMcp(root, servers, done, notes);
+
+  // 4. ローカルの除外設定（ルートの .gitignore は共通部分なので使わない）
   let exclude = git(root, "rev-parse", "--git-path", "info/exclude");
   if (!isAbsolute(exclude)) exclude = resolve(root, exclude);
-  if (appendLines(exclude, ["/AGENTS.md", ".playwright-mcp/"], "# TechnoTUT/skills (pbl-app local)")) {
-    done.push(".git/info/exclude に /AGENTS.md と .playwright-mcp/ を追加しました。");
+  const excluded = ["/AGENTS.md", ".playwright-mcp/", ...mcpFiles];
+  if (appendLines(exclude, excluded, "# TechnoTUT/skills (pbl-app local)")) {
+    done.push(`.git/info/exclude に ${excluded.join("・")} を追加しました。`);
   }
   git(root, "check-ignore", "-q", "--", "AGENTS.md"); // 除外が効いていなければ例外
 
