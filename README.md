@@ -11,7 +11,7 @@ TechnoTUT で開発するときの AI エージェント（Claude Code / VS Code
 | シークレットの読み取り禁止 | `.env`・鍵・認証情報をエージェントに読ませない設定（[詳細](#シークレットを読ませない設定)） |
 | サークル固有（TechnoTUT/* のリポジトリだけ） | **technotut-network-docs**（[TechnoTUT Network のドキュメント](https://network.technotut.net/service/mcp/)を検索する MCP）、`circle/skills/` のスキル |
 
-GitHub は MCP ではなく `gh` コマンドで扱います。[GitHub CLI](https://cli.github.com/) を入れて `gh auth login` しておいてください。
+GitHub は MCP ではなく `gh` コマンドで扱います。[GitHub CLI](https://cli.github.com/) を入れ、`gh auth login` で認証しておきます。
 
 内容の多くは、InvTechno チーム（mikawa-pbl/pbl-app-2026）が AI 駆動開発で試した運用をもとにしています。
 
@@ -34,7 +34,7 @@ Claude Code の中で次を実行します。
 
 - 入ったかどうかは `/mcp`（または `claude mcp list`）で確かめます。`plugin:technotut:context7` と `plugin:technotut:playwright` が `Connected` になれば成功です。
 - スキルは `/technotut:git-workflow`・`/technotut:pr-review` として使えます。
-- **自動更新をオンにしてください。** GitHub のマーケットプレイスは、既定では自動更新がオフです。`/plugin` → Marketplaces → `skills` を選び、auto-update をオンにします。オフのままなら、`/plugin marketplace update skills` で手動で取り込みます。
+- **自動更新をオンにします。** GitHub のマーケットプレイスは、既定では自動更新がオフです。`/plugin` → Marketplaces → `skills` を選び、auto-update をオンにします。オフのままなら、`/plugin marketplace update skills` で手動で取り込みます。
 - プラグインには版番号を付けていないので、main への commit がそのまま更新として届きます。
 - TechnoTUT のリポジトリでは、init-project が `.claude/settings.json` にマーケットプレイス（自動更新オン）とプラグインを登録します。そのリポジトリを開いて信頼すれば、導入と自動更新の設定が済みます。
 
@@ -61,10 +61,10 @@ npm run setup
 - 同じ名前のスキルを自分で置いている場合は、上書きせずにスキップします。
 - astryx の CLI が無ければ `npm i -g @astryxdesign/cli` で入れ、`astryx init --user` でスキルを置きます（`--skip-astryx` で省略）。
 - 取り外すときは `npm run setup -- --uninstall` です。
-- **このフォルダを移動したら、もう一度 `npm run setup` を実行してください。** Playwright の起動に、このフォルダ内のファイルを使うためです。
-- 更新は `git pull` だけで反映されます（Playwright MCP の版などは、起動のたびに `package.json` から読みます）。サーバやスキルが増えたときは `npm run setup` も実行してください。
+- **このフォルダを移動したら、もう一度 `npm run setup` を実行します。** Playwright の起動に、このフォルダ内のファイルを使うためです。
+- 更新は `git pull` だけで反映されます（Playwright MCP の版などは、起動のたびに `package.json` から読みます）。サーバやスキルが増えたときは `npm run setup` も実行します。
 - Claude Code と Antigravity CLI には、シークレットを読ませない設定も入れます（[詳細](#シークレットを読ませない設定)）。
-- 書き終わったら、各ツールを再起動してください。
+- 書き終わったら、各ツールを再起動します。
 
 ## 3. 開発中のプロジェクトに AGENTS.md を置く
 
@@ -93,14 +93,14 @@ node <skills のパス>/scripts/init-project.mjs <プロジェクトのパス>
 
 - 既存の設定は残し、サークル固有の項目だけを追加・更新します。
 - 書き込んだファイルを commit すれば、そのリポジトリを使うメンバー全員に届きます。
-- Claude Code では、初回に `/mcp` で `technotut-network-docs` を承認してください。
+- Claude Code では、初回に `/mcp` で `technotut-network-docs` を承認します。
 - サークル固有のものを更新したら、各リポジトリで init-project を再実行して commit します。
 - `.claude/settings.json` に、マーケットプレイス `TechnoTUT/skills`（自動更新オン）とプラグイン `technotut@skills` を登録します。
 - このリポジトリ（TechnoTUT/skills）自身には実行できません。ここのルートの `.mcp.json` は、プラグインとして全員に配る設定だからです。
 
 ### 通常のリポジトリ
 
-- ルートに `AGENTS.md` の雛形を作ります。`<...>` の部分をプロジェクトに合わせて書き換え、commit してください。
+- ルートに `AGENTS.md` の雛形を作ります。`<...>` の部分はプロジェクトに合わせて書き換え、commit します。
 - `.gitignore` に `.playwright-mcp/` を追記します。
 - `.claude/settings.json` に、シークレットを読ませない設定を追記します。commit すれば、`npm run setup` をしていないメンバーにも効きます。
 - Claude Code・Copilot・Codex・Antigravity はどれも `AGENTS.md` を読みます。CLAUDE.md は作りません。
@@ -132,9 +132,9 @@ node <skills のパス>/scripts/init-project.mjs . --team invtechno --team-label
 | Codex | 自動では入れない | 権限プロファイル（`[permissions.<名前>.filesystem]` で `"**/.env" = "deny"`）で設定できるが、サンドボックス全体の挙動が変わるため各自で判断する |
 | Copilot | 自動では入れない | GitHub の content exclusion（リポジトリ・Organization の設定）で除外できる。TechnoTUT の Organization で設定するのがおすすめ |
 
-- `.env.*` を禁止しているので、`.env.example` も読めません。必要な変数名は AGENTS.md や README に書いてください。
-- どの設定も完全ではありません。スクリプトがファイルを開く場合や `grep -r` などは止められないことがあります。シークレットはリポジトリに置かず、AGENTS.md の「秘密情報は読まない・書き写さない」も合わせて守ってください。
-- pbl-app ではルートの `.claude/` が共通部分なので、プロジェクト単位では入れません。各自の `npm run setup` で入れてください。
+- `.env.*` を禁止しているので、`.env.example` も読めません。必要な変数名は AGENTS.md や README に書きます。
+- どの設定も完全ではありません。スクリプトがファイルを開く場合や `grep -r` などは止められないことがあります。シークレットはリポジトリに置かず、AGENTS.md の「秘密情報は読まない・書き写さない」も合わせて守ります。
+- pbl-app ではルートの `.claude/` が共通部分なので、プロジェクト単位では入れません。各自の `npm run setup` で入れます。
 - 取り外しは `npm run setup -- --uninstall`（自分で足したルールは残ります）。`--skip-secrets` で省略できます。
 
 ## 動作確認
@@ -143,7 +143,7 @@ node <skills のパス>/scripts/init-project.mjs . --team invtechno --team-label
 npm run smoke:playwright   # Playwright MCP が動くか（PASS と出れば成功）
 ```
 
-新しい端末（特に Windows・macOS）で初めて入れたら、次を確かめて結果を共有してください。
+新しい端末（特に Windows・macOS）で初めて入れたら、次を確かめて結果を共有します。
 
 - [ ] `npm run setup` が成功し、各ツールの MCP 一覧に context7 と playwright が出る
 - [ ] `npm run smoke:playwright` が PASS
@@ -166,8 +166,8 @@ npm run smoke:playwright   # Playwright MCP が動くか（PASS と出れば成�
 
 - `plugin.json` には `version` を書きません。書くと、その文字列を変えない限り利用者に更新が届かないためです（書かなければ commit の SHA が版になります）。`claude plugin validate` の「版が無い」という警告は意図どおりです。
 - **版の更新（Dependabot の PR など）は、マージするだけで反映されます。** `.mcp.json` や各自の設定には版を書いていないので、generate も setup の再実行も要りません。Claude Code はプラグインの更新、その他のツールは `git pull` で新しい版を使います。
-- `npm run generate` が必要なのは、`servers.json` でサーバを追加・削除したり、http サーバの URL を変えたりしたときだけです。`.mcp.json` も一緒に commit してください（忘れると CI の `npm run check` が失敗します）。
-- push の前に `npm run check` と `npm test` を実行してください。CI は Ubuntu・Windows・macOS で同じ確認と Playwright の接続確認を行います。
+- `npm run generate` が必要なのは、`servers.json` でサーバを追加・削除したり、http サーバの URL を変えたりしたときだけです。`.mcp.json` も一緒に commit します（忘れると CI の `npm run check` が失敗します）。
+- push の前に `npm run check` と `npm test` を実行します。CI は Ubuntu・Windows・macOS で同じ確認と Playwright の接続確認を行います。
 
 ## 今後の予定
 

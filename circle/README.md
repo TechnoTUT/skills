@@ -4,6 +4,6 @@
 
 - ユーザー全体の設定（Claude Code のプラグイン、`npm run setup`）には入れません。
 - TechnoTUT のリポジトリで `init-project` を実行すると、`.claude/skills/<名前>/`（Claude Code）と `.agents/skills/<名前>/`（Codex・Antigravity）にコピーします。commit すればメンバー全員に届きます。
-- スキルを更新したら、各リポジトリで `init-project` を再実行して commit してください。
+- スキルを更新したら、各リポジトリで `init-project` を再実行して commit します。
 
 サークル固有の MCP サーバは、`servers.json` で `"scope": "technotut"` を付けます（http のみ対応）。こちらも `init-project` が `.mcp.json`・`.codex/config.toml`・`.agents/mcp_config.json` に書き込みます。

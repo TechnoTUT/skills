@@ -24,7 +24,7 @@ export function resolveServers(servers, versions) {
     if (def.type === "npm") {
       const version = versions[def.package];
       if (!version || !/^\d+\.\d+\.\d+/.test(version)) {
-        throw new Error(`${def.package} のバージョンを package.json で完全固定してください（現在: ${version ?? "なし"}）`);
+        throw new Error(`${def.package} のバージョンは package.json で完全固定にします（現在: ${version ?? "なし"}）`);
       }
       return { name, scope, type: "stdio", package: `${def.package}@${version}`, args: def.args ?? [] };
     }

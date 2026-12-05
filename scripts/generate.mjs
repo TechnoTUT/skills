@@ -13,7 +13,7 @@ const content = JSON.stringify(toClaudePlugin(globalServers(loadDefinitions(root
 if (process.argv.includes("--check")) {
   const current = existsSync(target) ? readFileSync(target, "utf8").replace(/\r\n/g, "\n") : "";
   if (current !== content) {
-    console.error(".mcp.json が servers.json / package.json と一致しません。npm run generate を実行してください。");
+    console.error(".mcp.json が servers.json / package.json と一致しません。npm run generate を実行します。");
     process.exit(1);
   }
   console.log(".mcp.json は最新です。");

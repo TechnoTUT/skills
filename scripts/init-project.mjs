@@ -43,7 +43,7 @@ function checkClaudeMd(dir, agentsRel, notes) {
   for (const rel of ["CLAUDE.md", ".claude/CLAUDE.md"]) {
     const file = join(dir, rel);
     if (existsSync(file) && !readFileSync(file, "utf8").includes(`@${agentsRel}`)) {
-      notes.push(`${rel} があります。Claude Code に AGENTS.md も読ませるには、${rel} に「@${agentsRel}」の1行を追記してください（このスクリプトは既存ファイルを変更しません）。`);
+      notes.push(`${rel} があります。Claude Code に AGENTS.md も読ませるには、${rel} に「@${agentsRel}」の1行を追記します（このスクリプトは既存ファイルを変更しません）。`);
     }
   }
 }
@@ -53,10 +53,10 @@ export function initGeneric(root) {
   const notes = [];
   const agents = join(root, "AGENTS.md");
   if (existsSync(agents)) {
-    notes.push("AGENTS.md は既にあるので変更しません。雛形の「必要な手順だけ読む」の表を参考に追記してください: " + join(agentRoot, "templates", "AGENTS.md"));
+    notes.push("AGENTS.md は既にあるので変更しません。雛形の「必要な手順だけ読む」の表を参考に追記します: " + join(agentRoot, "templates", "AGENTS.md"));
   } else {
     writeFileSync(agents, template("AGENTS.md"), { flag: "wx" });
-    done.push("AGENTS.md を作成しました。<...> の部分をプロジェクトに合わせて書き換えてください。");
+    done.push("AGENTS.md を作成しました。<...> の部分はプロジェクトに合わせて書き換えます。");
   }
   const snippet = template("gitignore.snippet").trim().split("\n");
   const ignoreLines = snippet.filter((l) => !l.startsWith("#"));
@@ -151,7 +151,7 @@ export function initPblApp(root, teamArg, teamLabel) {
     done.push(`teams/${team}/AGENTS.md は既にあるので変更しません。`);
   } else {
     writeFileSync(teamAgents, fill(template("pbl-app/team-AGENTS.md"), vars), { flag: "wx" });
-    done.push(`teams/${team}/AGENTS.md を作成しました。<...> の部分をチームに合わせて書き換え、チームのブランチで commit してください。`);
+    done.push(`teams/${team}/AGENTS.md を作成しました。<...> の部分はチームに合わせて書き換え、チームのブランチで commit します。`);
   }
 
   // 2. ルートの AGENTS.md（ローカル専用の案内。InvTechno の setup_agent.py と同じ安全設計）
@@ -182,7 +182,7 @@ export function initPblApp(root, teamArg, teamLabel) {
   git(root, "check-ignore", "-q", "--", "AGENTS.md"); // 除外が効いていなければ例外
 
   checkClaudeMd(root, `teams/${team}/AGENTS.md`, notes);
-  notes.push("pbl-app のルートの .claude/ は共通部分なので、シークレットの読み取り禁止は各自の npm run setup（ユーザー全体の設定）で入れてください。");
+  notes.push("pbl-app のルートの .claude/ は共通部分なので、シークレットの読み取り禁止は各自の npm run setup（ユーザー全体の設定）で入れます。");
   return { done, notes };
 }
 
@@ -202,7 +202,7 @@ function main() {
   const repo = detectRepo(resolve(positionals[0] ?? process.cwd()));
   if (resolve(repo.root) === resolve(agentRoot)) {
     // ここのルートの .mcp.json はプラグインとして全ユーザーに配る設定なので、サークル固有のものを混ぜない
-    throw new Error("TechnoTUT/skills 自身には実行できません。開発中のプロジェクトのパスを指定してください。");
+    throw new Error("TechnoTUT/skills 自身には実行できません。開発中のプロジェクトのパスを指定します。");
   }
   const label = { "pbl-app": "pbl-app モード", technotut: "TechnoTUT モード（サークル固有のスキル・MCP を有効化）", generic: "汎用モード" }[repo.mode];
   console.log(`対象: ${repo.root}（${repo.slug ?? "remote なし"}、${label}）`);
@@ -219,7 +219,7 @@ function main() {
   const { done, notes } = result;
   for (const d of done) console.log(`- ${d}`);
   for (const n of notes) console.log(`! ${n}`);
-  console.log("新しいエージェントのセッションをリポジトリのルートで開始してください。");
+  console.log("次に、リポジトリのルートで新しいエージェントのセッションを開始します。");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

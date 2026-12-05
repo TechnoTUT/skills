@@ -145,7 +145,7 @@ if (!opt["skip-astryx"] && !opt.uninstall) {
   if (!has) {
     log("  npm i -g @astryxdesign/cli");
     if (!dry && run("npm", ["i", "-g", "@astryxdesign/cli"]).status !== 0) {
-      console.error("  astryx CLI を入れられませんでした。手動で npm i -g @astryxdesign/cli を実行してください。");
+      console.error("  astryx CLI を入れられませんでした。手動で npm i -g @astryxdesign/cli を実行します。");
       process.exitCode = 1;
     }
   } else {
@@ -161,5 +161,5 @@ if (!opt["skip-astryx"] && !opt.uninstall) {
 console.log(
   dry
     ? "\n--dry-run のため何も書き込んでいません。"
-    : "\n完了しました。各ツールを再起動してください。このリポジトリを移動した場合は、もう一度実行してください（Playwright の起動パスが変わるため）。",
+    : "\n完了しました。次に各ツールを再起動します。このリポジトリを移動した場合は、もう一度実行します（Playwright の起動パスが変わるため）。",
 );
