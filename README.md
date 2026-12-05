@@ -1,18 +1,18 @@
 # TechnoTUT/skills
 
-TechnoTUT で開発するときの AI エージェント（Claude Code / VS Code Copilot / Codex / Antigravity）の設定を、まとめて入れるためのリポジトリです。
+TechnoTUT で開発するときの AI エージェント（Claude Code / VS Code Copilot / Codex / Antigravity）用設定を、一括設定します。
 
 | 入るもの | 内容 |
 | --- | --- |
-| MCP サーバ | **Context7**（ライブラリの最新ドキュメント。API キーなし）、**Playwright**（ブラウザ操作。[使い方](docs/playwright.md)） |
-| スキル | **git-workflow**（ブランチ準備・コミット・push）、**pr-review**（PR 前のセルフレビュー・PR 本文・issue の紐付け）、**yomiyasu**（[nanaism/yomiyasu](https://github.com/nanaism/yomiyasu)。AI が書いた日本語を自然な日本語に推敲する） |
+| MCP サーバ | **Context7**、**Playwright** |
+| スキル | **git-workflow**、**pr-review**、**yomiyasu** |
 | astryx | デザインシステムの CLI（`@astryxdesign/cli`）とスキル |
 | AGENTS.md の雛形 | 開発中のプロジェクトに置く、エージェント向けの入口 |
-| PR・issue のテンプレート | tut-cc/murchace をもとにした PR 本文・バグ報告・機能要望の雛形（init-project が置く） |
-| シークレットの読み取り禁止 | `.env`・鍵・認証情報をエージェントに読ませない設定（[詳細](#シークレットを読ませない設定)） |
-| サークル固有（TechnoTUT/* のリポジトリだけ） | **technotut-network-docs**（[TechnoTUT Network のドキュメント](https://network.technotut.net/service/mcp/)を検索する MCP）、**Cloudflare**（[cloudflare/skills](https://github.com/cloudflare/skills) のプラグインと MCP）、**Kubernetes**（[containers/kubernetes-mcp-server](https://github.com/containers/kubernetes-mcp-server)。削除などの破壊的な操作と Secret の参照を禁止）、`circle/skills/` のスキル |
+| PR・issue のテンプレート | PR 本文・バグ報告・機能要望の雛形 |
+| シークレットの読み取り禁止 | `.env`・鍵・認証情報をエージェントに読ませない |
+| サークル固有 | **technotut-network-docs**、**Cloudflare**、**Kubernetes** |
 
-GitHub は MCP ではなく `gh` コマンドで扱います。[GitHub CLI](https://cli.github.com/) を入れ、`gh auth login` で認証しておきます。
+GitHub は MCP ではなく `gh` コマンドで扱います。[GitHub CLI](https://cli.github.com/) を入れ、`gh auth login` で認証します。
 
 内容の多くは、InvTechno チーム（mikawa-pbl/pbl-app-2026）が AI 駆動開発で試した運用をもとにしています。
 
@@ -33,11 +33,11 @@ Claude Code の中で次を実行します。
 
 ターミナルからなら `claude plugin marketplace add TechnoTUT/skills` → `claude plugin install technotut@skills` です。
 
-- 入ったかどうかは `/mcp`（または `claude mcp list`）で確かめます。`plugin:technotut:context7` と `plugin:technotut:playwright` が `Connected` になれば成功です。
+- `/mcp`（または `claude mcp list`）で確認できます。`plugin:technotut:context7` と `plugin:technotut:playwright` が `Connected` になれば成功です。
 - スキルは `/technotut:git-workflow`・`/technotut:pr-review` として使えます。
 - **自動更新をオンにします。** GitHub のマーケットプレイスは、既定では自動更新がオフです。`/plugin` → Marketplaces → `skills` を選び、auto-update をオンにします。オフのままなら、`/plugin marketplace update skills` で手動で取り込みます。
 - プラグインには版番号を付けていないので、main への commit がそのまま更新として届きます。
-- **yomiyasu** は別のマーケットプレイスのプラグインです。下の `npm run setup` を実行すると、`~/.claude/settings.json` へのマーケットプレイス（自動更新オン）の登録と `yomiyasu@yomiyasu` の導入まで済みます（`--skip-plugins` で省略）。手で入れるなら `/plugin marketplace add nanaism/yomiyasu` → `/plugin install yomiyasu@yomiyasu` です。
+- **yomiyasu** は別のマーケットプレイスのプラグインです。下の `npm run setup` を実行すると、`~/.claude/settings.json` へのマーケットプレイス（自動更新オン）の登録と `yomiyasu@yomiyasu` の導入まで済みます。手動で入れるなら `/plugin marketplace add nanaism/yomiyasu` → `/plugin install yomiyasu@yomiyasu` です。
 - TechnoTUT のリポジトリでは、init-project が `.claude/settings.json` にマーケットプレイス（自動更新オン）とプラグインを登録します。そのリポジトリを開いて信頼すれば、導入と自動更新の設定が済みます。
 
 ## 2. Copilot（VS Code）・Codex・Antigravity
