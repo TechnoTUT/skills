@@ -31,6 +31,9 @@
 | ブランチ準備、コミット・push、日次集約・マージ | `git-workflow`（pbl-app 用の手順を含む） |
 | PR を作る前・再レビュー前、外部レビュー、PR 本文・issue | `pr-review`（pbl-app 用の補足を含む） |
 | コードを書く・直す | `code-style` |
+| 変更を検証する、テストを設計・追加する | `testing`（pbl-app 用の補足を含む） |
+| 設計の判断を記録する | `design-doc` |
+| 進捗の記録、活動メモの作成 | `progress-report`（pbl-app 用の補足を含む） |
 | 日本語の文章（ドキュメント・PR・コミットメッセージ・画面の文言）を書く | `writing-style` |
 | 画面・コンポーネントを作る・直す | `ui-style` |
 

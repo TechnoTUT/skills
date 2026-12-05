@@ -5,7 +5,7 @@ TechnoTUT の開発で使う AI エージェントの設定を一括で導入し
 | 導入対象 | 内容 |
 | --- | --- |
 | Model Context Protocol (MCP) サーバ | Context7・Playwright |
-| スキル | git-workflow・pr-review・code-style・writing-style・ui-style・yomiyasu |
+| スキル | git-workflow・pr-review・testing・design-doc・progress-report・code-style・writing-style・ui-style・yomiyasu |
 | 外部のスキル | brainstorming・subagent-driven-development・software-architecture・prompt-engineering・canvas-design |
 | 言語サーバー | Claude Code の LSP プラグイン rust-analyzer-lsp・gopls-lsp・typescript-lsp と、その本体 |
 | astryx | デザインシステムの CLI `@astryxdesign/cli` とスキル |
@@ -42,7 +42,7 @@ Claude Code で次のコマンドを実行します。
 - 導入結果の確認\
   `/mcp` または `claude mcp list` で確認します。`plugin:technotut:context7` と `plugin:technotut:playwright` が `Connected` と表示されれば成功です。
 - スキルの使用\
-  `/technotut:git-workflow`・`/technotut:pr-review`・`/technotut:code-style`・`/technotut:writing-style`・`/technotut:ui-style` として使用できます。
+  `/technotut:git-workflow` のように、`technotut:` に続けてスキル名を指定して使用できます。
 - **自動更新の有効化**\
   GitHub のマーケットプレイスは、既定では自動更新が無効です。`/plugin` → Marketplaces → `skills` を選択し、auto-update を有効にします。無効のままの場合は、`/plugin marketplace update skills` で手動で更新します。
 - 版番号なし\
