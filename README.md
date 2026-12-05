@@ -1,183 +1,229 @@
 # TechnoTUT/skills
 
-TechnoTUT で開発するときの AI エージェント（Claude Code / VS Code Copilot / Codex / Antigravity）用設定を、一括設定します。
+TechnoTUT の開発で使う AI エージェントの設定を一括で導入します。対象は Claude Code・VS Code Copilot・Codex・Antigravity です。
 
-| 入るもの | 内容 |
+| 導入対象 | 内容 |
 | --- | --- |
-| MCP サーバ | **Context7**、**Playwright** |
-| スキル | **git-workflow**、**pr-review**、**writing-style**、**ui-style**、**yomiyasu** |
-| astryx | デザインシステムの CLI（`@astryxdesign/cli`）とスキル |
-| AGENTS.md の雛形 | 開発中のプロジェクトに置く、エージェント向けの入口 |
+| Model Context Protocol (MCP) サーバ | Context7・Playwright |
+| スキル | git-workflow・pr-review・writing-style・ui-style・yomiyasu |
+| astryx | デザインシステムの CLI `@astryxdesign/cli` とスキル |
+| AGENTS.md の雛形 | 開発中のプロジェクトに配置する、エージェント向けの入口 |
 | PR・issue のテンプレート | PR 本文・バグ報告・機能要望の雛形 |
-| シークレットの読み取り禁止 | `.env`・鍵・認証情報をエージェントに読ませない |
-| サークル固有 | **technotut-network-docs**、**Cloudflare**、**Kubernetes** |
+| シークレットの読み取り禁止 | `.env`・鍵・認証情報をエージェントに読ませない設定 |
+| サークル固有 | technotut-network-docs・Cloudflare・Kubernetes |
 
-GitHub は MCP ではなく `gh` コマンドで扱います。[GitHub CLI](https://cli.github.com/) を入れ、`gh auth login` で認証します。
+GitHub は MCP ではなく `gh` コマンドで操作します。[GitHub CLI](https://cli.github.com/) をインストールし、`gh auth login` で認証します。
 
-内容の多くは、InvTechno チーム（mikawa-pbl/pbl-app-2026）が AI 駆動開発で試した運用をもとにしています。
+内容の多くは、InvTechno チームが mikawa-pbl/pbl-app-2026 の AI 駆動開発で検証した運用に基づいています。
 
-## 必要なもの
+## 動作環境
 
-- Node.js 20 以上（LTS 推奨）
-- Git、GitHub CLI（`gh`）
-- Google Chrome（Playwright MCP が使います）
+- Node.js 20 以上\
+  LTS 推奨
+- Git・GitHub CLI `gh`
+- Google Chrome\
+  Playwright MCP で使用
 
 ## 1. Claude Code
 
-Claude Code の中で次を実行します。
+Claude Code で次のコマンドを実行します。
 
 ```
 /plugin marketplace add TechnoTUT/skills
 /plugin install technotut@skills
 ```
 
-ターミナルからなら `claude plugin marketplace add TechnoTUT/skills` → `claude plugin install technotut@skills` です。
+ターミナルでは `claude plugin marketplace add TechnoTUT/skills` → `claude plugin install technotut@skills` を実行します。
 
-- `/mcp`（または `claude mcp list`）で確認できます。`plugin:technotut:context7` と `plugin:technotut:playwright` が `Connected` になれば成功です。
-- スキルは `/technotut:git-workflow`・`/technotut:pr-review`・`/technotut:writing-style`・`/technotut:ui-style` として使えます。
-- **自動更新をオンにします。** GitHub のマーケットプレイスは、既定では自動更新がオフです。`/plugin` → Marketplaces → `skills` を選び、auto-update をオンにします。オフのままなら、`/plugin marketplace update skills` で手動で取り込みます。
-- プラグインには版番号を付けていないので、main への commit がそのまま更新として届きます。
-- **yomiyasu** は別のマーケットプレイスのプラグインです。下の `npm run setup` を実行すると、`~/.claude/settings.json` へのマーケットプレイス（自動更新オン）の登録と `yomiyasu@yomiyasu` の導入まで済みます。手動で入れるなら `/plugin marketplace add nanaism/yomiyasu` → `/plugin install yomiyasu@yomiyasu` です。
-- TechnoTUT のリポジトリでは、init-project が `.claude/settings.json` にマーケットプレイス（自動更新オン）とプラグインを登録します。そのリポジトリを開いて信頼すれば、導入と自動更新の設定が済みます。
+- 導入結果の確認\
+  `/mcp` または `claude mcp list` で確認します。`plugin:technotut:context7` と `plugin:technotut:playwright` が `Connected` と表示されれば成功です。
+- スキルの使用\
+  `/technotut:git-workflow`・`/technotut:pr-review`・`/technotut:writing-style`・`/technotut:ui-style` として使用できます。
+- **自動更新の有効化**\
+  GitHub のマーケットプレイスは、既定では自動更新が無効です。`/plugin` → Marketplaces → `skills` を選択し、auto-update を有効にします。無効のままの場合は、`/plugin marketplace update skills` で手動で更新します。
+- 版番号なし\
+  プラグインには版番号を付与していません。main への commit がそのまま更新として配信されます。
+- yomiyasu の導入\
+  yomiyasu は別のマーケットプレイスのプラグインです。後述の `npm run setup` が、マーケットプレイスの登録と `yomiyasu@yomiyasu` のインストールまで実行します。登録先は `~/.claude/settings.json` で、自動更新も有効化します。手動で導入する場合は `/plugin marketplace add nanaism/yomiyasu` → `/plugin install yomiyasu@yomiyasu` を実行します。
+- TechnoTUT のリポジトリでの導入\
+  init-project が `.claude/settings.json` にマーケットプレイスとプラグインを登録します。そのリポジトリを開いて信頼すると、導入と自動更新の設定が完了します。
 
-## 2. Copilot（VS Code）・Codex・Antigravity
+## 2. Copilot・Codex・Antigravity
 
-このリポジトリを clone して、セットアップを実行します。Windows・macOS・Linux で同じコマンドです。
+このリポジトリを clone し、セットアップを実行します。コマンドは Windows・macOS・Linux で共通です。
 
 ```sh
 git clone https://github.com/TechnoTUT/skills.git
 cd skills
 npm install
-npm run setup -- --dry-run   # 何が変わるかを確認するだけ
+npm run setup -- --dry-run   # 変更内容の確認のみ
 npm run setup
 ```
 
 | ツール | 書き込み先 |
 | --- | --- |
-| Copilot（VS Code・Copilot CLI） | `~/.copilot/mcp-config.json` |
-| Codex | `~/.codex/config.toml`、スキルは `~/.agents/skills/` |
-| Antigravity | `~/.gemini/config/mcp_config.json`、スキルは `~/.gemini/config/skills/` |
+| VS Code Copilot・Copilot CLI | `~/.copilot/mcp-config.json` |
+| Codex | `~/.codex/config.toml`。スキルは `~/.agents/skills/` |
+| Antigravity | `~/.gemini/config/mcp_config.json`。スキルは `~/.gemini/config/skills/` |
 
-- 設定フォルダがあるツールだけを自動で選びます。`--tools copilot,codex` のように指定もできます。
-- **既存の設定は残します。** 書き換えるのは `context7` と `playwright` の項目だけで、各自が付けた API キー（`headers` など）は引き継ぎます。書き込む前に `*.bak-<日時>` のバックアップを作ります。
-- スキルは、このリポジトリの `skills/` と yomiyasu（`~/.cache/technotut-skills/` に clone して取り込む）を置きます。同じ名前のスキルを自分で置いている場合は、上書きせずにスキップします。
-- astryx の CLI が無ければ `npm i -g @astryxdesign/cli` で入れ、`astryx init --user` でスキルを置きます（`--skip-astryx` で省略）。npm のグローバルの導入先に書き込めないとき（Linux・macOS で `/usr/local` など）は、sudo を使わずに `~/.local` に入れます。`~/.local/bin` が PATH に無ければ、案内を表示します。
-- 取り外すときは `npm run setup -- --uninstall` です。
-- **このフォルダを移動したら、もう一度 `npm run setup` を実行します。** Playwright の起動に、このフォルダ内のファイルを使うためです。
-- 更新は `git pull` だけで反映されます（Playwright MCP の版などは、起動のたびに `package.json` から読みます）。サーバやスキルが増えたとき、yomiyasu のスキルを新しくしたいときは `npm run setup` も実行します。
-- Claude Code と Antigravity CLI には、シークレットを読ませない設定も入れます（[詳細](#シークレットを読ませない設定)）。
-- 書き終わったら、各ツールを再起動します。
+- 対象ツールの選択\
+  設定フォルダが存在するツールのみを自動で選択します。`--tools copilot,codex` のように明示的に指定することもできます。
+- 既存の設定の保持\
+  更新するのは `context7` と `playwright` の項目のみです。各自が設定した API キーなどの `headers` は引き継ぎます。書き込む前に `*.bak-<日時>` のバックアップを作成します。
+- スキルの配置\
+  このリポジトリの `skills/` と yomiyasu を配置します。yomiyasu は `~/.cache/technotut-skills/` に clone して取り込みます。同じ名前のスキルが既にある場合は、上書きせずにスキップします。
+- astryx の導入\
+  CLI が未導入の場合は、`npm i -g @astryxdesign/cli` でインストールし、`astryx init --user` でスキルを配置します。`--skip-astryx` で省略できます。
+  - npm のグローバルのインストール先に書き込み権限がない場合は、sudo を使わずに `~/.local` にインストールします。Linux・macOS の `/usr/local` が該当します。
+  - `~/.local/bin` が PATH に含まれていない場合は、設定方法を表示します。
+- 再実行時の動作\
+  2回目以降の実行では、変更のない設定ファイルとスキルは更新しません。
+- アンインストール\
+  `npm run setup -- --uninstall` で実行します。
+- **フォルダの移動後は再実行**\
+  Playwright の起動に、このフォルダ内のファイルを使用します。フォルダを移動した場合は `npm run setup` を再実行します。
+- 更新\
+  `git pull` のみで反映されます。Playwright MCP の版は、起動のたびに `package.json` から読み込みます。サーバやスキルの追加時と、yomiyasu のスキルの更新時には、`npm run setup` も実行します。
+- シークレットの読み取り禁止\
+  Claude Code と Antigravity CLI には、シークレットの読み取り禁止の設定も追加します。詳細は[シークレットの読み取り禁止](#シークレットの読み取り禁止)を参照します。
+- ツールの再起動\
+  設定の書き込み後に、各ツールを再起動します。
 
-## 3. 開発中のプロジェクトに AGENTS.md を置く
+## 3. プロジェクトへの AGENTS.md の配置
 
 ```sh
 node <skills のパス>/scripts/init-project.mjs <プロジェクトのパス>
 ```
 
-リポジトリの remote によって、動きが変わります。
+リポジトリの remote によって、処理内容が異なります。
 
 | remote | 共通のスキル・MCP | サークル固有のスキル・MCP | チーム |
 | --- | --- | --- | --- |
-| `TechnoTUT/*` | 使う | **使う**（プロジェクト単位で入れる） | なし |
-| `mikawa-pbl/pbl-app-*` | 使う | 使わない | あり |
-| それ以外 | 使う | 使わない | なし |
+| `TechnoTUT/*` | 使用 | プロジェクト単位で使用 | なし |
+| `mikawa-pbl/pbl-app-*` | 使用 | 不使用 | あり |
+| その他 | 使用 | 不使用 | なし |
 
 ### TechnoTUT のリポジトリ
 
-下の「通常のリポジトリ」の内容に加えて、サークル固有の MCP・スキル・プラグインを**そのリポジトリの中に**書き込みます。ユーザー全体の設定には入れないので、他のリポジトリでは無効のままです。
+後述の「通常のリポジトリ」の処理に加えて、サークル固有の MCP・スキル・プラグインをそのリポジトリの中に書き込みます。ユーザー全体の設定には追加しないため、他のリポジトリでは無効のままです。
 
-| 書き込み先 | 読むツール | 内容 |
+| 書き込み先 | 対象のツール | 内容 |
 | --- | --- | --- |
-| `.claude/settings.json` | Claude Code | プラグイン `technotut@skills`・`technotut-dev@skills`・`cloudflare@cloudflare` とマーケットプレイス（自動更新オン） |
-| `.vscode/mcp.json` | VS Code Copilot | http のサーバ（technotut-network-docs・cloudflare） |
-| `.codex/config.toml` | Codex（信頼済みのプロジェクトのみ） | 同上 |
+| `.claude/settings.json` | Claude Code | プラグイン `technotut@skills`・`technotut-dev@skills`・`cloudflare@cloudflare` と、自動更新を有効にしたマーケットプレイス |
+| `.vscode/mcp.json` | VS Code Copilot | HTTP のサーバ technotut-network-docs・cloudflare |
+| `.codex/config.toml` | Codex | 同上。Codex は信頼済みのプロジェクトでのみ読み込みます |
 | `.agents/mcp_config.json` | Antigravity | 同上 |
-| `.agents/skills/<名前>/` | Codex・Antigravity | `dev/skills/` のスキル（あるとき） |
+| `.agents/skills/<名前>/` | Codex・Antigravity | `dev/skills/` のスキル。存在する場合のみ |
 
-- Claude Code には、サークル固有の MCP とスキルを **technotut-dev プラグイン**で、Cloudflare を Cloudflare 公式のプラグインで届けます。そのリポジトリを開いて信頼すれば導入されます。
-- **Kubernetes の MCP は Claude Code だけで使えます。** stdio のサーバで、このリポジトリのランチャーと設定ファイル（`dev/config/kubernetes-mcp-server.toml`）を使うためです。
-  - `disable_destructive = true` で削除などの破壊的な操作を無効にし、`Secret` の参照も禁止しています。読み取りだけにしたいときは、各自の判断で `read_only = true` を足します。
-  - 接続先は `~/.kube/config` の現在のコンテキストです。操作する前にコンテキストを確かめます。
-- 既存の設定は残し、サークル固有の項目だけを追加・更新します。
-- 書き込んだファイルを commit すれば、そのリポジトリを使うメンバー全員に届きます。
-- ルートの `.mcp.json` は使いません。Claude Code も読むため、プラグインと二重になるからです。
-- サークル固有のものを更新したら、各リポジトリで init-project を再実行して commit します（Claude Code はプラグインの更新で届くので不要です）。
-- このリポジトリ（TechnoTUT/skills）自身には実行できません。
+- Claude Code への配信\
+  サークル固有の MCP とスキルを technotut-dev プラグインで、Cloudflare を Cloudflare 公式のプラグインで配信します。そのリポジトリを開いて信頼すると導入されます。
+- Kubernetes の MCP は Claude Code 専用\
+  stdio のサーバであり、このリポジトリのランチャーと設定ファイル `dev/config/kubernetes-mcp-server.toml` を使用するためです。
+  - `disable_destructive = true` で削除などの破壊的な操作を無効化し、`Secret` の参照も禁止しています。読み取り専用にする場合は、各自の判断で `read_only = true` を追加します。
+  - 接続先は `~/.kube/config` の現在のコンテキストです。操作の前にコンテキストを確認します。
+- 既存の設定の保持\
+  サークル固有の項目のみを追加・更新します。
+- メンバーへの反映\
+  書き込んだファイルを commit すると、そのリポジトリを使用する全メンバーに反映されます。
+- ルートの `.mcp.json` は不使用\
+  Claude Code も読み込むため、プラグインと重複します。
+- サークル固有の設定の更新\
+  各リポジトリで init-project を再実行して commit します。Claude Code にはプラグインの更新で配信されるため、再実行は不要です。
+- 実行できないリポジトリ\
+  このリポジトリ TechnoTUT/skills 自体には実行できません。
 
 ### 通常のリポジトリ
 
-- ルートに `AGENTS.md` の雛形を作ります。`<...>` の部分はプロジェクトに合わせて書き換え、commit します。
-- `.gitignore` に `.playwright-mcp/` を追記します。
-- `.github/` に PR と issue のテンプレート（`PULL_REQUEST_TEMPLATE.md`、`ISSUE_TEMPLATE/1-bug-report.md`・`2-feature-request.md`）を置きます。tut-cc/murchace のテンプレートをもとにしています。既にあるファイルは変更しません。
-- `.claude/settings.json` に、シークレットを読ませない設定を追記します。commit すれば、`npm run setup` をしていないメンバーにも効きます。
-- Claude Code・Copilot・Codex・Antigravity はどれも `AGENTS.md` を読みます。CLAUDE.md は作りません。
-  - プロジェクトに既に `CLAUDE.md` がある場合は、Claude Code がそちらを優先して読みます。`CLAUDE.md` に `@AGENTS.md` の1行を足すよう案内を表示します（既存のファイルは変更しません）。
+- AGENTS.md の作成\
+  ルートに `AGENTS.md` の雛形を作成します。`<...>` の部分をプロジェクトに合わせて編集し、commit します。
+- .gitignore への追記\
+  `.gitignore` に `.playwright-mcp/` を追記します。
+- PR・issue のテンプレートの配置\
+  `.github/` に `PULL_REQUEST_TEMPLATE.md`・`ISSUE_TEMPLATE/1-bug-report.md`・`ISSUE_TEMPLATE/2-feature-request.md` を配置します。tut-cc/murchace のテンプレートに基づいています。既存のファイルは変更しません。
+- シークレットの読み取り禁止\
+  `.claude/settings.json` に設定を追記します。commit すると、`npm run setup` を実行していないメンバーにも適用されます。
+- CLAUDE.md は作成しない\
+  Claude Code・Copilot・Codex・Antigravity はいずれも `AGENTS.md` を読み込みます。
+  - 既に `CLAUDE.md` があるプロジェクトでは、Claude Code はそちらを優先して読み込みます。この場合は、`CLAUDE.md` に `@AGENTS.md` の1行を追加するよう案内を表示します。既存のファイルは変更しません。
 
-### mikawa-pbl/pbl-app-*（チーム単位のモノレポ）
+### mikawa-pbl/pbl-app-*
 
-チームという概念があるのは、このリポジトリだけです。`--team` に `teams/` 内のフォルダ名を指定します。
+pbl-app はチーム単位のモノレポで、チームという概念を持つのはこのリポジトリのみです。`--team` に `teams/` 内のフォルダ名を指定します。
 
 ```sh
 node <skills のパス>/scripts/init-project.mjs . --team invtechno --team-label InvTechno
 ```
 
-- `teams/<team>/AGENTS.md` が無ければ、チーム用の雛形（メンバー・役割・編集範囲・ブランチ規則）を作ります。既にあれば変更しません。
-- ルートには `teams/<team>/AGENTS.md` を読むよう案内するだけの `AGENTS.md` を作り、`.git/info/exclude` で Git の対象外にします。共通部分（ルートの `.gitignore` など）は変更しません。
-- InvTechno の `setup_agent.py` で作った案内が既にあれば、そのまま使います。
-- スキルは、pbl-app では `references/pbl-app.md`（`<Team>/mmdd-dev/<user>` → `<Team>/mmdd` → main、`[<Team>]` の接頭辞など）も読むように書いてあります。
+- チームの AGENTS.md\
+  `teams/<team>/AGENTS.md` が存在しない場合は、チーム用の雛形を作成します。雛形にはメンバー・役割・編集範囲・ブランチ規則の欄があります。既に存在する場合は変更しません。
+- ルートの AGENTS.md\
+  `teams/<team>/AGENTS.md` への案内のみを記載した `AGENTS.md` を作成し、`.git/info/exclude` で Git の管理対象外にします。ルートの `.gitignore` などの共通部分は変更しません。
+- 既存の案内の利用\
+  InvTechno の `setup_agent.py` で作成した案内が既にあれば、それを使用します。
+- pbl-app 用の手順\
+  各スキルは、pbl-app では `references/pbl-app.md` も読み込みます。ここには `<Team>/mmdd-dev/<user>` → `<Team>/mmdd` → main のブランチ運用や、`[<Team>]` の接頭辞などを記載しています。
 
-どちらの場合も、既存のファイルは上書きせず、2回実行しても結果は変わりません。
+いずれの場合も既存のファイルは上書きせず、2回実行しても結果は変わりません。
 
-## シークレットを読ませない設定
+## シークレットの読み取り禁止
 
-対象は [`secrets.json`](secrets.json) にまとめています（`.env`、`.env.*`、`*.pem`、`*.key`、SSH 鍵、`.npmrc`、`~/.ssh/`、`~/.aws/`、gh のトークンなど）。
+対象のファイルは [`secrets.json`](secrets.json) で定義しています。`.env`・`.env.*`・`*.pem`・`*.key`・SSH 鍵・`.npmrc`・`~/.ssh/`・`~/.aws/`・gh のトークンなどが該当します。
 
-| ツール | 入れ方 | 効く範囲 |
+| ツール | 設定方法 | 適用範囲 |
 | --- | --- | --- |
-| Claude Code | `npm run setup` が `~/.claude/settings.json` に、init-project がプロジェクトの `.claude/settings.json` に `permissions.deny` の `Read(...)` を追記 | Read・Edit と、Bash の `cat` などのファイル読み取り（実機で確認） |
-| Antigravity | `npm run setup` が `~/.gemini/antigravity-cli/settings.json` に `permissions.deny` の `read_file(...)` を追記 | エージェントのファイル読み取り（`*.pem` などのパターンが効くかは未確認） |
-| Codex | 自動では入れない | 権限プロファイル（`[permissions.<名前>.filesystem]` で `"**/.env" = "deny"`）で設定できるが、サンドボックス全体の挙動が変わるため各自で判断する |
-| Copilot | 自動では入れない | GitHub の content exclusion（リポジトリ・Organization の設定）で除外できる。TechnoTUT の Organization で設定するのがおすすめ |
+| Claude Code | `npm run setup` が `~/.claude/settings.json` に、init-project がプロジェクトの `.claude/settings.json` に、`permissions.deny` の `Read(...)` を追記 | Read・Edit と、Bash の `cat` などによるファイルの読み取り。実機で確認済み |
+| Antigravity | `npm run setup` が `~/.gemini/antigravity-cli/settings.json` に `permissions.deny` の `read_file(...)` を追記 | エージェントによるファイルの読み取り。`*.pem` などのパターンの有効性は未確認 |
+| Codex | 自動では設定しない | 権限プロファイル `[permissions.<名前>.filesystem]` に `"**/.env" = "deny"` を記述して設定できる。サンドボックス全体の挙動が変わるため、各自で判断する |
+| Copilot | 自動では設定しない | GitHub の content exclusion で除外できる。リポジトリ単位と Organization 単位の設定があり、TechnoTUT の Organization での設定を推奨する |
 
-- `.env.*` を禁止しているので、`.env.example` も読めません。必要な変数名は AGENTS.md や README に書きます。
-- どの設定も完全ではありません。スクリプトがファイルを開く場合や `grep -r` などは止められないことがあります。シークレットはリポジトリに置かず、AGENTS.md の「秘密情報は読まない・書き写さない」も合わせて守ります。
-- pbl-app ではルートの `.claude/` が共通部分なので、プロジェクト単位では入れません。各自の `npm run setup` で入れます。
-- 取り外しは `npm run setup -- --uninstall`（自分で足したルールは残ります）。`--skip-secrets` で省略できます。
+- `.env.example` も読み込み不可\
+  `.env.*` を禁止しているためです。必要な変数名は AGENTS.md や README に記載します。
+- 設定は完全ではない\
+  スクリプトによるファイルの読み込みや `grep -r` などは防げない場合があります。シークレットはリポジトリに配置せず、AGENTS.md の「秘密情報は読まない・書き写さない」という規則も併せて遵守します。
+- pbl-app での設定\
+  ルートの `.claude/` が共通部分のため、プロジェクト単位では設定しません。各自の `npm run setup` で設定します。
+- 削除と省略\
+  削除は `npm run setup -- --uninstall` で実行します。各自が追加したルールは保持します。`--skip-secrets` で設定を省略できます。
 
 ## 動作確認
 
 ```sh
-npm run smoke:playwright   # Playwright MCP が動くか（PASS と出れば成功）
+npm run smoke:playwright   # Playwright MCP の動作確認。PASS と表示されれば成功
 ```
 
-新しい端末（特に Windows・macOS）で初めて入れたら、次を確かめて結果を共有します。
+新しい端末で初めて導入した場合は、次の項目を確認して結果を共有します。Windows・macOS での確認は特に重要です。
 
-- [ ] `npm run setup` が成功し、各ツールの MCP 一覧に context7 と playwright が出る
-- [ ] `npm run smoke:playwright` が PASS
-- [ ] Claude Code で `/mcp` に `plugin:technotut:*` が `Connected` と出る
-- [ ] エージェントに「PR を作る前の確認をして」と頼み、pr-review の手順に沿って動く
+- [ ] `npm run setup` が成功し、各ツールの MCP 一覧に context7 と playwright が表示される
+- [ ] `npm run smoke:playwright` が PASS になる
+- [ ] Claude Code の `/mcp` に `plugin:technotut:*` が `Connected` と表示される
+- [ ] エージェントに「PR を作る前の確認をして」と依頼すると、pr-review の手順に従って動作する
 
 ## メンテナンス
 
 | ファイル | 役割 |
 | --- | --- |
 | `secrets.json` | エージェントに読ませないファイルの一覧 |
-| `servers.json` | MCP サーバの定義（唯一の正本）。サークル固有のものには `"scope": "technotut"` を付ける。別のプラグインが Claude Code に入れるものには `"claude": false` を付ける |
-| `plugins.json` | 導入する Claude Code プラグイン。`"scope": "global"` は setup がユーザー設定に、`"technotut"` は init-project が TechnoTUT のリポジトリに登録する。`skills` を書くと、そのフォルダのスキルを他のツールにも置く |
-| `package.json`・`dev/package.json` の devDependencies | stdio サーバの版の正本（`@playwright/mcp`・`kubernetes-mcp-server`）。完全固定で書く。Dependabot が更新 PR を出す |
-| `.mcp.json`・`dev/.mcp.json` | technotut・technotut-dev プラグインの MCP。`npm run generate` で生成して commit する。手で編集しない。版は書かない |
-| `bin/mcp-launch.mjs`・`dev/bin/mcp-launch.mjs` | stdio サーバの起動（`node mcp-launch.mjs <パッケージ名> [引数]`）。版を起動のたびに隣の `package.json` から読み、引数の `{root}` をそのフォルダに置き換える。Windows で `npx` を直接起動すると失敗することがあるため、node から起動する。2つは同じ内容にする |
-| `dev/config/` | サークル固有のサーバの設定ファイル（Kubernetes） |
-| `skills/` | 共通スキル。pbl-app 用の手順は各スキルの `references/pbl-app.md` |
-| `dev/skills/` | サークル固有のスキル（[説明](dev/README.md)） |
-| `templates/` | AGENTS.md の雛形、`github/` に PR・issue のテンプレート |
-| `scripts/` | 生成・セットアップ・init-project・確認用のスクリプト |
+| `servers.json` | MCP サーバの唯一の定義。サークル固有のサーバには `"scope": "technotut"` を付与する。別のプラグインが Claude Code に導入するサーバには `"claude": false` を付与する |
+| `plugins.json` | 導入する Claude Code プラグイン。`"scope": "global"` は setup がユーザー設定に、`"technotut"` は init-project が TechnoTUT のリポジトリに登録する。`skills` を指定すると、そのフォルダのスキルを他のツールにも配置する |
+| `package.json`・`dev/package.json` の devDependencies | stdio サーバの版の正本。`@playwright/mcp`・`kubernetes-mcp-server` の版を完全に固定して記述する。Dependabot が更新の PR を作成する |
+| `.mcp.json`・`dev/.mcp.json` | technotut・technotut-dev プラグインの MCP の設定。`npm run generate` で生成して commit する。手動で編集しない。版は記述しない |
+| `bin/mcp-launch.mjs`・`dev/bin/mcp-launch.mjs` | stdio サーバの起動スクリプト。`node mcp-launch.mjs <パッケージ名> [引数]` の形式で起動する。版は起動のたびに同じフォルダの `package.json` から読み込み、引数の `{root}` をそのフォルダのパスに置換する。Windows では `npx` の直接起動が失敗する場合があるため、node から起動する。2つのファイルは同一の内容にする |
+| `dev/config/` | サークル固有のサーバの設定ファイル。現在は Kubernetes のみ |
+| `skills/` | 共通スキル。pbl-app 用の手順は各スキルの `references/pbl-app.md` に記載する |
+| `dev/skills/` | サークル固有のスキル。詳細は [dev/README.md](dev/README.md) |
+| `templates/` | AGENTS.md の雛形。`github/` には PR・issue のテンプレート |
+| `scripts/` | 生成・セットアップ・init-project・検証のスクリプト |
 
-- `plugin.json` には `version` を書きません。書くと、その文字列を変えない限り利用者に更新が届かないためです（書かなければ commit の SHA が版になります）。`claude plugin validate` の「版が無い」という警告は意図どおりです。
-- **版の更新（Dependabot の PR など）は、マージするだけで反映されます。** `.mcp.json` や各自の設定には版を書いていないので、generate も setup の再実行も要りません。Claude Code はプラグインの更新、その他のツールは `git pull` で新しい版を使います。
-- `npm run generate` が必要なのは、`servers.json` でサーバを追加・削除したり、http サーバの URL を変えたりしたときだけです。`.mcp.json`・`dev/.mcp.json` も一緒に commit します（忘れると CI の `npm run check` が失敗します）。
-- push の前に `npm run check` と `npm test` を実行します。CI は Ubuntu・Windows・macOS で同じ確認と Playwright の接続確認を行います。
+- `plugin.json` に `version` を記述しない\
+  記述すると、その文字列を変更しない限り利用者に更新が配信されません。記述しなければ commit の SHA が版になります。`claude plugin validate` の版がないという警告は意図どおりです。
+- 版の更新はマージのみで反映\
+  Dependabot の PR などによる版の更新が該当します。`.mcp.json` や各自の設定には版を記述していないため、generate と setup の再実行は不要です。Claude Code はプラグインの更新で、その他のツールは `git pull` で新しい版を使用します。
+- `npm run generate` が必要な場合\
+  `servers.json` でサーバを追加・削除した場合と、HTTP サーバの URL を変更した場合のみです。`.mcp.json`・`dev/.mcp.json` も併せて commit します。commit を忘れると、継続的インテグレーション (CI) の `npm run check` が失敗します。
+- push 前の検証\
+  `npm run check` と `npm test` を実行します。CI は Ubuntu・Windows・macOS で同じ検証と Playwright の接続確認を実行します。
 
 ## 今後の予定
 
-- `gh` / `git` の読み取り系コマンドの権限許可のテンプレート（プラグインでは権限を配れないため、プロジェクトの `.claude/settings.json` 用に用意する）
+- `gh`・`git` の読み取り系コマンドを許可する権限設定のテンプレート\
+  プラグインでは権限を配布できないため、プロジェクトの `.claude/settings.json` 用に用意します。
