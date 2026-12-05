@@ -8,7 +8,7 @@
     {
       "name": "technotut",
       "source": "./",
-      "description": "TechnoTUT 共通の MCP サーバ（Context7・Playwright）と、PR レビュー・Git 運用・文章と UI のスタイルのスキル"
+      "description": "TechnoTUT 共通の MCP サーバ（Context7・Playwright）と、PR レビュー・Git 運用・コード・文章・UI のスタイルのスキル"
     },
     {
       "name": "technotut-dev",
