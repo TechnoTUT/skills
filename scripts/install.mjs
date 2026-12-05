@@ -6,7 +6,7 @@
 //
 //   node scripts/install.mjs [--tools copilot,codex,antigravity] [--dry-run] [--uninstall]
 //                            [--skip-plugins] [--skip-skills] [--skip-secrets] [--skip-astryx] [--home <dir>]
-import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync, rmSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync, rmSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -80,21 +80,30 @@ const hasCommand = (cmd) => run(cmd, ["--version"], { quiet: true }).status === 
 const globalPlugins = loadPlugins(repoRoot, "global");
 
 // 0. Claude Code のプラグイン（全リポジトリ）。自動更新は settings.json の extraKnownMarketplaces で有効にする
+//    `claude plugin marketplace add` は settings.json の登録を autoUpdate 抜きで書き直すため、
+//    CLI を先に実行し、登録済みのものには実行しない。そのあとで settings.json に autoUpdate を書く（2回目以降は変化しない）。
 if (!opt["skip-plugins"] && existsSync(paths.claude.detect)) {
   console.log(`\n[Claude Code] プラグイン（${globalPlugins.map((p) => p.id).join(", ")}）`);
-  try {
-    const before = existsSync(paths.claude.settings) ? readFileSync(paths.claude.settings, "utf8") : "";
-    writeWithBackup(paths.claude.settings, mergePluginSettings(before, globalPlugins, { remove: opt.uninstall }));
-  } catch (error) {
-    console.error(`  読み込めないため変更しません: ${paths.claude.settings}\n  ${error.message}`);
-    process.exitCode = 1;
-  }
   // 設定だけではマーケットプレイスの取得とインストールが行われないので、CLI でも実行する
   if (!opt.home && hasCommand("claude")) {
+    const listJson = (args) => {
+      const r = spawnSync("claude", [...args, "--json"], { encoding: "utf8", shell });
+      try {
+        return r.status === 0 ? JSON.parse(r.stdout) : [];
+      } catch {
+        return [];
+      }
+    };
+    const marketplaces = new Set(listJson(["plugin", "marketplace", "list"]).map((m) => m.name));
+    const installed = new Set(listJson(["plugin", "list"]).filter((p) => p.scope === "user").map((p) => p.id));
     for (const p of globalPlugins) {
       const steps = opt.uninstall
-        ? [["plugin", "uninstall", p.id]]
-        : [["plugin", "marketplace", "add", p.repo], ["plugin", "install", p.id]];
+        ? installed.has(p.id) ? [["plugin", "uninstall", p.id]] : []
+        : [
+            ...(marketplaces.has(p.marketplace) ? [] : [["plugin", "marketplace", "add", p.repo]]),
+            ...(installed.has(p.id) ? [] : [["plugin", "install", p.id]]),
+          ];
+      if (!steps.length) console.log(`  導入済み: ${p.id}`);
       for (const args of steps) {
         log(`  claude ${args.join(" ")}`);
         if (!dry && run("claude", args, { quiet: true }).status !== 0) console.warn(`  失敗しました: claude ${args.join(" ")}`);
@@ -102,6 +111,13 @@ if (!opt["skip-plugins"] && existsSync(paths.claude.detect)) {
     }
   } else if (!opt.home) {
     console.log("  claude コマンドが見つからないので、設定だけを書きました。Claude Code の次の起動時に導入されます。");
+  }
+  try {
+    const before = existsSync(paths.claude.settings) ? readFileSync(paths.claude.settings, "utf8") : "";
+    writeWithBackup(paths.claude.settings, mergePluginSettings(before, globalPlugins, { remove: opt.uninstall }));
+  } catch (error) {
+    console.error(`  読み込めないため変更しません: ${paths.claude.settings}\n  ${error.message}`);
+    process.exitCode = 1;
   }
 }
 
@@ -142,6 +158,20 @@ if (!opt["skip-secrets"]) {
   }
 }
 
+/** コピー元 src とコピー先 dest の中身が同じか（.git と目印のファイルは比べない）。 */
+function sameTree(src, dest) {
+  const list = (dir) => readdirSync(dir, { withFileTypes: true }).filter((d) => d.name !== ".git" && d.name !== MARKER).map((d) => d.name).sort();
+  const a = list(src);
+  const b = list(dest);
+  if (a.join("\0") !== b.join("\0")) return false;
+  return a.every((name) => {
+    const [x, y] = [join(src, name), join(dest, name)];
+    const [sx, sy] = [statSync(x), statSync(y)];
+    if (sx.isDirectory() || sy.isDirectory()) return sx.isDirectory() && sy.isDirectory() && sameTree(x, y);
+    return sx.size === sy.size && readFileSync(x).equals(readFileSync(y));
+  });
+}
+
 // 3. スキル（Codex: ~/.agents/skills、Antigravity: ~/.gemini/config/skills）
 //    このリポジトリの skills/ と、plugins.json で skills を指定した外部プラグイン（GitHub から取得）
 if (!opt["skip-skills"]) {
@@ -170,6 +200,10 @@ if (!opt["skip-skills"]) {
           log(`  削除: ${dest}`);
           if (!dry) rmSync(dest, { recursive: true, force: true });
         }
+        continue;
+      }
+      if (existsSync(dest) && sameTree(src, dest)) {
+        console.log(`  変更なし: ${dest}`);
         continue;
       }
       log(`  ${existsSync(dest) ? "更新" : "追加"}: ${dest}`);
