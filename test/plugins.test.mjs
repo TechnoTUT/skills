@@ -12,6 +12,7 @@ test("plugins.json: 全体は technotut・yomiyasu・言語サーバー、Techno
     "rust-analyzer-lsp@claude-plugins-official",
     "gopls-lsp@claude-plugins-official",
     "typescript-lsp@claude-plugins-official",
+    "pyright-lsp@claude-plugins-official",
   ]);
   assert.deepEqual(loadPlugins(root, "technotut").map((p) => p.id), ["technotut-dev@skills", "cloudflare@cloudflare"]);
 });

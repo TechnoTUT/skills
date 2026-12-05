@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ユーザー全体（全リポジトリ）の設定を入れる。サークル固有のものは init-project が TechnoTUT のリポジトリにだけ入れる。
 //   Claude Code: プラグイン（technotut・yomiyasu・言語サーバー。自動更新オン）と、シークレットの読み取り禁止
-//   言語サーバー: rust-analyzer・gopls・typescript-language-server（Claude Code の LSP プラグイン用）
+//   言語サーバー: rust-analyzer・gopls・typescript-language-server・pyright（Claude Code の LSP プラグイン用）
 //   Copilot / Codex / Antigravity: MCP サーバ・スキル・シークレットの読み取り禁止
 //   astryx: CLI とスキル
 //
@@ -269,7 +269,9 @@ if (!opt["skip-lsp"] && !opt["skip-plugins"] && !opt.uninstall && !opt.home && e
   const goBin = hasCommand("go", ["version"]) ? join(spawnSync("go", ["env", "GOPATH"], { encoding: "utf8", shell }).stdout?.trim() ?? "", "bin") : null;
   for (const p of globalPlugins.filter((x) => x.lsp)) {
     const bin = p.lsp;
-    if (hasCommand(bin, bin === "gopls" ? ["version"] : ["--version"])) {
+    // pyright-langserver は --version に対応しないため、同じパッケージの pyright で確認する
+    const probe = { gopls: ["gopls", ["version"]], "pyright-langserver": ["pyright", ["--version"]] }[bin] ?? [bin, ["--version"]];
+    if (hasCommand(...probe)) {
       console.log(`  導入済み: ${bin}`);
       continue;
     }
@@ -282,6 +284,8 @@ if (!opt["skip-lsp"] && !opt["skip-plugins"] && !opt.uninstall && !opt.home && e
     }
     if (bin === "typescript-language-server") {
       npmGlobalInstall(["typescript-language-server", "typescript"], bin);
+    } else if (bin === "pyright-langserver") {
+      npmGlobalInstall(["pyright"], bin);
     } else if (bin === "rust-analyzer") {
       if (!hasCommand("rustup")) {
         console.log("  rustup がないため省略: rust-analyzer。Rust を導入したあとに再実行します。");

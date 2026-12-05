@@ -7,6 +7,7 @@
     "cloudflare": { "scope": "technotut", "marketplace": "cloudflare", "repo": "cloudflare/skills" },
     "rust-analyzer-lsp": { "scope": "global", "marketplace": "claude-plugins-official", "repo": "anthropics/claude-plugins-official", "builtin": true, "lsp": "rust-analyzer" },
     "gopls-lsp": { "scope": "global", "marketplace": "claude-plugins-official", "repo": "anthropics/claude-plugins-official", "builtin": true, "lsp": "gopls" },
-    "typescript-lsp": { "scope": "global", "marketplace": "claude-plugins-official", "repo": "anthropics/claude-plugins-official", "builtin": true, "lsp": "typescript-language-server" }
+    "typescript-lsp": { "scope": "global", "marketplace": "claude-plugins-official", "repo": "anthropics/claude-plugins-official", "builtin": true, "lsp": "typescript-language-server" },
+    "pyright-lsp": { "scope": "global", "marketplace": "claude-plugins-official", "repo": "anthropics/claude-plugins-official", "builtin": true, "lsp": "pyright-langserver" }
   }
 }

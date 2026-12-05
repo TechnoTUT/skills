@@ -7,7 +7,7 @@ TechnoTUT の開発で使う AI エージェントの設定を一括で導入し
 | Model Context Protocol (MCP) サーバ | Context7・Playwright |
 | スキル | git-workflow・pr-review・testing・design-doc・progress-report・code-style・writing-style・ui-style・yomiyasu |
 | 外部のスキル | brainstorming・subagent-driven-development・software-architecture・prompt-engineering・canvas-design |
-| 言語サーバー | Claude Code の LSP プラグイン rust-analyzer-lsp・gopls-lsp・typescript-lsp と、その本体 |
+| 言語サーバー | Claude Code の LSP プラグイン rust-analyzer-lsp・gopls-lsp・typescript-lsp・pyright-lsp と、その本体 |
 | astryx | デザインシステムの CLI `@astryxdesign/cli` とスキル |
 | AGENTS.md の雛形 | 開発中のプロジェクトに配置する、エージェント向けの入口 |
 | PR・issue のテンプレート | PR 本文・バグ報告・機能要望の雛形 |
@@ -106,6 +106,7 @@ Claude Code の公式マーケットプレイス claude-plugins-official の LSP
 | rust-analyzer-lsp | rust-analyzer | `rustup component add rust-analyzer`。rustup がない場合は省略 |
 | gopls-lsp | gopls | `go install golang.org/x/tools/gopls@latest`。Go がない場合は省略 |
 | typescript-lsp | typescript-language-server | `npm i -g typescript-language-server typescript`。書き込み権限がない場合は `~/.local` |
+| pyright-lsp | pyright-langserver | `npm i -g pyright`。pbl-app の Django などの Python 用。書き込み権限がない場合は `~/.local` |
 
 - 対象は Claude Code のみ  VS Code の Copilot と Antigravity は、エディタの言語機能を使用します。
 - 未導入の言語  Rust や Go を後から導入した場合は、`npm run setup` を再実行します。
