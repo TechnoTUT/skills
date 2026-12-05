@@ -1,0 +1,16 @@
+{
+  "$comment": "MCP サーバの唯一の定義元。編集したら npm run generate を実行する。stdio の npm パッケージは package.json の devDependencies でバージョンを固定する。",
+  "servers": {
+    "context7": {
+      "description": "ライブラリの最新ドキュメント（API キーなし）",
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "playwright": {
+      "description": "ブラウザ操作による探索・確認（Microsoft 公式）",
+      "type": "npm",
+      "package": "@playwright/mcp",
+      "args": ["--isolated", "--headless"]
+    }
+  }
+}

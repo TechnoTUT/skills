@@ -1,0 +1,34 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - name: install.mjs を一時 HOME で試す
+        shell: bash
+        run: |
+          home="$RUNNER_TEMP/home"
+          mkdir -p "$home"
+          node scripts/install.mjs --home "$home" --tools copilot,codex,antigravity --skip-astryx
+          node scripts/install.mjs --home "$home" --tools copilot,codex,antigravity --skip-astryx --skip-skills | grep -c "変更なし" | grep -qx 3
+      - name: Playwright MCP の接続確認
+        run: npm run smoke:playwright

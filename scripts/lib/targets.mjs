@@ -1,0 +1,93 @@
+// ツールごとの設定ファイルの場所・形式への変換と、既存設定へのマージ。
+// どのマージも「管理対象のサーバ名だけを置き換え、それ以外は残す」。
+import { join } from "node:path";
+import { parse as parseToml } from "smol-toml";
+import { stdioCommand } from "./servers.mjs";
+
+/** Claude Code プラグイン用 .mcp.json の内容。 */
+export function toClaudePlugin(servers) {
+  const launcher = "${CLAUDE_PLUGIN_ROOT}/bin/npx-launch.mjs";
+  const mcpServers = {};
+  for (const s of servers) {
+    mcpServers[s.name] = s.type === "http" ? { type: "http", url: s.url } : stdioCommand(s, launcher);
+  }
+  return { mcpServers };
+}
+
+/** 各ツールのユーザー設定の場所。home は os.homedir()、env は process.env 相当。 */
+export function userPaths(home, env = {}) {
+  const copilotHome = env.COPILOT_HOME || join(home, ".copilot");
+  const codexHome = env.CODEX_HOME || join(home, ".codex");
+  return {
+    copilot: { mcp: join(copilotHome, "mcp-config.json"), detect: copilotHome },
+    codex: { mcp: join(codexHome, "config.toml"), detect: codexHome, skills: join(home, ".agents", "skills") },
+    antigravity: {
+      mcp: join(home, ".gemini", "config", "mcp_config.json"),
+      detect: join(home, ".gemini"),
+      skills: join(home, ".gemini", "config", "skills"),
+    },
+  };
+}
+
+export const TOOLS = ["copilot", "codex", "antigravity"];
+
+/** ツールごとの1サーバ分のエントリ。 */
+export function entryFor(tool, server, launcherPath) {
+  if (server.type === "http") {
+    if (tool === "copilot") return { type: "http", url: server.url, tools: ["*"] };
+    if (tool === "antigravity") return { url: server.url };
+    if (tool === "codex") return { url: server.url };
+  }
+  const cmd = stdioCommand(server, launcherPath);
+  if (tool === "copilot") return { type: "local", ...cmd, tools: ["*"] };
+  return cmd;
+}
+
+/** JSON 形式（mcpServers キー）の設定にマージする。text は既存ファイルの内容（無ければ空）。 */
+export function mergeJson(text, entries, { remove = false } = {}) {
+  const config = text.trim() ? JSON.parse(text) : {};
+  if (typeof config !== "object" || Array.isArray(config)) throw new Error("設定ファイルが JSON オブジェクトではありません");
+  config.mcpServers ??= {};
+  for (const [name, entry] of Object.entries(entries)) {
+    if (remove) delete config.mcpServers[name];
+    else config.mcpServers[name] = entry;
+  }
+  return JSON.stringify(config, null, 2) + "\n";
+}
+
+const tomlKey = (k) => (/^[A-Za-z0-9_-]+$/.test(k) ? k : JSON.stringify(k));
+const tomlValue = (v) =>
+  Array.isArray(v) ? `[${v.map(tomlValue).join(", ")}]` : JSON.stringify(v);
+
+/**
+ * Codex の config.toml にマージする。コメントや他の設定を保つため、
+ * 管理対象の [mcp_servers.<name>]（とそのサブテーブル）だけを行単位で取り除いてから末尾に追記する。
+ */
+export function mergeToml(text, entries, { remove = false } = {}) {
+  parseToml(text); // 壊れた既存ファイルには手を出さない
+  const names = new Set(Object.keys(entries));
+  const header = /^\s*\[\s*mcp_servers\s*\.\s*(?:"([^"]+)"|([A-Za-z0-9_-]+))\s*(?:\..*)?\]\s*(?:#.*)?$/;
+  const anyHeader = /^\s*\[/;
+  const out = [];
+  let skipping = false;
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(header);
+    if (m) skipping = names.has(m[1] ?? m[2]);
+    else if (anyHeader.test(line)) skipping = false;
+    if (!skipping) out.push(line);
+  }
+  let result = out.join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
+  if (!remove) {
+    const blocks = Object.entries(entries).map(([name, entry]) =>
+      [`[mcp_servers.${tomlKey(name)}]`, ...Object.entries(entry).map(([k, v]) => `${k} = ${tomlValue(v)}`)].join("\n"),
+    );
+    result = [result, ...blocks].filter(Boolean).join("\n\n");
+  }
+  result = result ? result + "\n" : "";
+  parseToml(result); // 書き込む前に結果を検証する
+  return result;
+}
+
+export function mergeFor(tool, text, entries, opts) {
+  return tool === "codex" ? mergeToml(text, entries, opts) : mergeJson(text, entries, opts);
+}

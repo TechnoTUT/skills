@@ -1,0 +1,24 @@
+{
+  "name": "technotut-skills",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TechnoTUT 共通の AI エージェント設定（MCP・スキル・AGENTS.md 雛形）",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check": "node scripts/generate.mjs --check && node scripts/check.mjs",
+    "setup": "node scripts/install.mjs",
+    "init-project": "node scripts/init-project.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "smoke:playwright": "node scripts/smoke-playwright.mjs"
+  },
+  "dependencies": {
+    "smol-toml": "1.9.1"
+  },
+  "devDependencies": {
+    "@playwright/mcp": "0.0.85"
+  }
+}

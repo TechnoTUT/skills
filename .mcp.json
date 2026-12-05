@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "playwright": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/npx-launch.mjs",
+        "@playwright/mcp@0.0.85",
+        "--isolated",
+        "--headless"
+      ]
+    }
+  }
+}
