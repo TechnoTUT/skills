@@ -33,11 +33,12 @@ description: コードを作成・修正するときの共通の規約。推奨�
 - 差分の範囲\
   変更しない箇所を整形し直さない。整形のみの変更が必要な場合は、別のコミットに分ける。
 
-推奨の言語には、ツールとコミット前の確認コマンドを定めている。該当する言語を書く場合は読む。
+推奨の言語と、pbl-app で使う Python には、ツールとコミット前の確認コマンドを定めている。該当する言語を書く場合は読む。
 
 - [Rust](references/rust.md)
 - [Go](references/go.md)
 - [TypeScript・React](references/typescript.md)
+- [Python・Django](references/python.md)
 
 ## 命名
 
