@@ -13,7 +13,8 @@ import { parseArgs } from "node:util";
 import { detectRepo, git } from "./lib/repo.mjs";
 import { loadDefinitions, devServers, pblAppServers } from "./lib/servers.mjs";
 import { projectTargets, entryFor, mergeFor } from "./lib/targets.mjs";
-import { loadSecrets, claudeDenyRules, mergeDenySettings } from "./lib/secrets.mjs";
+import { loadSecrets, claudeDenyRules, mergeDenySettings, mergePermissionRules } from "./lib/secrets.mjs";
+import { loadPermissions, claudeAllowRules } from "./lib/permissions.mjs";
 import { loadPlugins, mergePluginSettings } from "./lib/plugins.mjs";
 
 const agentRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,11 +69,14 @@ export function initGeneric(root) {
   // シークレットを読ませない（Claude Code。commit すれば npm run setup をしていないメンバーにも効く）
   const settingsFile = join(root, ".claude", "settings.json");
   const before = existsSync(settingsFile) ? readFileSync(settingsFile, "utf8") : "";
-  const after = mergeDenySettings(before, claudeDenyRules(loadSecrets(agentRoot), "project"));
+  const denied = mergeDenySettings(before, claudeDenyRules(loadSecrets(agentRoot), "project"));
+  if (denied !== before) done.push(`.claude/settings.json に、.env などのシークレットを読ませない設定を${before ? "追記" : "作成"}しました。`);
+  // テスト・gh の読み取りなどを確認なしで実行させる（Claude Code。permissions.json）
+  const after = mergePermissionRules(denied, "allow", claudeAllowRules(loadPermissions(agentRoot), "generic"));
+  if (after !== denied) done.push(".claude/settings.json に、テストや gh の読み取りなどを確認なしで実行させる設定を追記しました。");
   if (after !== before) {
     mkdirSync(dirname(settingsFile), { recursive: true });
     writeFileSync(settingsFile, after);
-    done.push(`.claude/settings.json に、.env などのシークレットを読ませない設定を${before ? "追記" : "作成"}しました。`);
   }
   // PR と issue のテンプレート（既存のものは上書きしない）
   const added = copyMissing(join(agentRoot, "templates", "github"), join(root, ".github"));
@@ -193,6 +197,24 @@ function initPblAppMcp(root, servers, done, notes) {
   return written;
 }
 
+/** pbl-app 用: permissions.allow を .claude/settings.local.json（各自の環境だけに効く）に書く。戻り値: 除外に足すパス。 */
+function initPblAppPermissions(root, done, notes) {
+  const rel = ".claude/settings.local.json";
+  if (isTracked(root, rel)) {
+    notes.push(`${rel} は Git で追跡されている共通部分なので、確認なしで実行させる設定は追加しません。`);
+    return [];
+  }
+  const file = join(root, ".claude", "settings.local.json");
+  const before = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const after = mergePermissionRules(before, "allow", claudeAllowRules(loadPermissions(agentRoot), "pbl-app"));
+  if (after !== before) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, after);
+    done.push(`${rel}（ローカル専用）に、テストや gh の読み取りなどを確認なしで実行させる設定を${before ? "追記" : "作成"}しました。`);
+  }
+  return [`/${rel}`];
+}
+
 export function initPblApp(root, teamArg, teamLabel, { servers = pblAppServers(loadDefinitions(agentRoot)) } = {}) {
   const done = [];
   const notes = [];
@@ -235,10 +257,13 @@ export function initPblApp(root, teamArg, teamLabel, { servers = pblAppServers(l
   // 3. pbl-app 用の MCP（ローカル専用）
   const mcpFiles = initPblAppMcp(root, servers, done, notes);
 
-  // 4. ローカルの除外設定（ルートの .gitignore は共通部分なので使わない）
+  // 4. 確認なしで実行させるコマンド（ローカル専用。ルートの .claude/settings.json は共通部分なので使わない）
+  const localSettings = initPblAppPermissions(root, done, notes);
+
+  // 5. ローカルの除外設定（ルートの .gitignore は共通部分なので使わない）
   let exclude = git(root, "rev-parse", "--git-path", "info/exclude");
   if (!isAbsolute(exclude)) exclude = resolve(root, exclude);
-  const excluded = ["/AGENTS.md", ".playwright-mcp/", ...mcpFiles];
+  const excluded = ["/AGENTS.md", ".playwright-mcp/", ...mcpFiles, ...localSettings];
   if (appendLines(exclude, excluded, "# TechnoTUT/skills (pbl-app local)")) {
     done.push(`.git/info/exclude に ${excluded.join("・")} を追加しました。`);
   }
