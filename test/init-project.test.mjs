@@ -21,11 +21,15 @@ test("汎用: AGENTS.md と .gitignore を作り、2回目は何もしない", (
   assert.ok(existsSync(join(dir, "AGENTS.md")));
   assert.equal(readFileSync(join(dir, ".gitignore"), "utf8").split("\n").filter((l) => l === ".playwright-mcp/").length, 1);
   assert.match(readFileSync(join(dir, ".gitignore"), "utf8"), /^dist\/\n/);
-  assert.equal(first.done.length, 4);
+  assert.equal(first.done.length, 5);
   assert.ok(existsSync(join(dir, ".github", "PULL_REQUEST_TEMPLATE.md")));
   assert.ok(existsSync(join(dir, ".github", "ISSUE_TEMPLATE", "1-bug-report.md")));
-  const deny = JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8")).permissions.deny;
+  const { deny, allow } = JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8")).permissions;
   assert.ok(deny.includes("Read(**/.env)"));
+  assert.ok(allow.includes("Bash(gh pr view *)"));
+  assert.ok(JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8")).permissions.ask.includes("Bash(git commit --amend *)"));
+  // pbl-app 用のルールは汎用には入れない
+  assert.ok(!allow.includes("mcp__django__*"));
   const second = initGeneric(dir);
   assert.equal(second.done.length, 0);
 });
@@ -152,7 +156,8 @@ test("汎用・pbl-app ではサークル固有のものを入れない", () => 
   initPblApp(pbl, "alpha");
   // pbl-app の .mcp.json には pbl-app 用のサーバのみを書く
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(pbl, ".mcp.json"), "utf8")).mcpServers), ["django"]);
-  assert.ok(!existsSync(join(pbl, ".claude")));
+  // pbl-app の .claude/ にはローカル専用の settings.local.json のみを書く
+  assert.ok(!existsSync(join(pbl, ".claude", "settings.json")));
   assert.ok(!existsSync(join(pbl, ".github")));
 });
 
@@ -185,4 +190,32 @@ test("pbl-app: 追跡済みの設定ファイルには MCP を書かない", () 
   assert.equal(readFileSync(join(dir, ".vscode", "mcp.json"), "utf8"), "{}\n");
   assert.ok(r.notes.some((n) => n.includes(".vscode/mcp.json")));
   assert.ok(existsSync(join(dir, ".mcp.json")));
+});
+
+test("pbl-app: 確認なしで実行させる設定を settings.local.json に書き、exclude に追加し、2回目は変えない", () => {
+  const dir = repo();
+  mkdirSync(join(dir, "teams", "alpha"), { recursive: true });
+  mkdirSync(join(dir, ".claude"));
+  writeFileSync(join(dir, ".claude", "settings.local.json"), JSON.stringify({ permissions: { allow: ["Bash(make *)"] } }));
+  initPblApp(dir, "alpha");
+  const file = join(dir, ".claude", "settings.local.json");
+  const allow = JSON.parse(readFileSync(file, "utf8")).permissions.allow;
+  assert.equal(allow[0], "Bash(make *)");
+  assert.ok(allow.includes("Bash(gh pr view *)") && allow.includes("mcp__django__*"));
+  assert.ok(JSON.parse(readFileSync(file, "utf8")).permissions.ask.includes("Bash(git commit * --amend)"));
+  g(dir, "check-ignore", "-q", "--", ".claude/settings.local.json");
+  const before = readFileSync(file, "utf8");
+  initPblApp(dir, "alpha");
+  assert.equal(readFileSync(file, "utf8"), before);
+});
+
+test("pbl-app: 追跡済みの settings.local.json には書かない", () => {
+  const dir = repo();
+  mkdirSync(join(dir, "teams", "alpha"), { recursive: true });
+  mkdirSync(join(dir, ".claude"));
+  writeFileSync(join(dir, ".claude", "settings.local.json"), "{}\n");
+  g(dir, "add", "-f", ".claude/settings.local.json");
+  const r = initPblApp(dir, "alpha");
+  assert.equal(readFileSync(join(dir, ".claude", "settings.local.json"), "utf8"), "{}\n");
+  assert.ok(r.notes.some((n) => n.includes(".claude/settings.local.json")));
 });

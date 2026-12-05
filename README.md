@@ -12,6 +12,7 @@ TechnoTUT の開発で使う AI エージェントの設定を一括で導入し
 | AGENTS.md の雛形 | 開発中のプロジェクトに配置する、エージェント向けの入口 |
 | PR・issue のテンプレート | PR 本文・バグ報告・機能要望の雛形 |
 | シークレットの読み取り禁止 | `.env`・鍵・認証情報をエージェントに読ませない設定 |
+| 確認なしで実行するコマンド | テスト・整形・gh の読み取りなどを、Claude Code で確認なしに実行させる設定 |
 | サークル固有 | technotut-network-docs・Cloudflare・Kubernetes |
 
 GitHub は MCP ではなく `gh` コマンドで操作します。[GitHub CLI](https://cli.github.com/) をインストールし、`gh auth login` で認証します。
@@ -185,6 +186,8 @@ node <skills のパス>/scripts/init-project.mjs <プロジェクトのパス>
   `.github/` に `PULL_REQUEST_TEMPLATE.md`・`ISSUE_TEMPLATE/1-bug-report.md`・`ISSUE_TEMPLATE/2-feature-request.md` を配置します。tut-cc/murchace のテンプレートに基づいています。既存のファイルは変更しません。
 - シークレットの読み取り禁止\
   `.claude/settings.json` に設定を追記します。commit すると、`npm run setup` を実行していないメンバーにも適用されます。
+- 確認なしで実行するコマンド\
+  `.claude/settings.json` の `permissions.allow` と `permissions.ask` に追記します。詳細は[確認なしで実行するコマンド](#確認なしで実行するコマンド)を参照します。
 - CLAUDE.md は作成しない\
   Claude Code・Copilot・Codex・Antigravity はいずれも `AGENTS.md` を読み込みます。
   - 既に `CLAUDE.md` があるプロジェクトでは、Claude Code はそちらを優先して読み込みます。この場合は、`CLAUDE.md` に `@AGENTS.md` の1行を追加するよう案内を表示します。既存のファイルは変更しません。
@@ -208,10 +211,38 @@ node <skills のパス>/scripts/init-project.mjs . --team invtechno --team-label
   - 書き込み先は `.mcp.json`・`.vscode/mcp.json`・`.codex/config.toml`・`.agents/mcp_config.json` で、`.git/info/exclude` で管理対象外にします。Git で追跡されているファイルには書き込みません。
   - `uv run --with` で起動するため、pbl-app の依存関係は変更しません。uv が必要です。
   - 設定の値はマスクされずに返ります。本番の環境変数を設定した環境では使用しません。
+- 確認なしで実行するコマンド\
+  ルートの `.claude/settings.json` は共通部分のため、各自の環境だけに効く `.claude/settings.local.json` に追記し、`.git/info/exclude` で管理対象外にします。Git で追跡されている場合は書き込みません。共通のルールに加えて、`manage.py check`・`manage.py test` と Django の MCP を許可します。
 - pbl-app 用の手順\
   各スキルは、pbl-app では `references/pbl-app.md` も読み込みます。ここには `<Team>/mmdd-dev/<user>` → `<Team>/mmdd` → main のブランチ運用や、`[<Team>]` の接頭辞などを記載しています。
 
 いずれの場合も既存のファイルは上書きせず、2回実行しても結果は変わりません。
+
+## 確認なしで実行するコマンド
+
+Claude Code が確認を求めずに実行するコマンドとツールを、[`permissions.json`](permissions.json) で定義しています。プラグインでは権限を配布できないため、init-project がプロジェクトの設定に書き込みます。
+
+| 種類 | 例 |
+| --- | --- |
+| gh の読み取り | `gh pr view`・`gh pr diff`・`gh pr checks`・`gh issue view`・`gh run view` |
+| 作業ブランチの操作 | `git switch -c`・`git add`・`git commit` |
+| テスト・整形・静的解析 | `npm test`・`npx prettier`・`uv run pytest`・`uv run ruff`・`go test`・`cargo clippy` |
+| MCP の読み取り | Context7 のすべてのツール、Playwright のページの表示・スナップショット・スクリーンショット・ログの取得 |
+
+- amend は毎回確認\
+  `git commit` は許可しますが、`--amend` を含む場合は ask のルールで毎回確認します。Claude Code は ask を allow より先に評価します。引数の先頭・途中・末尾の `--amend` に一致させています。git が受け付ける `--amen` のような省略形は対象外です。
+- 最初から許可されているもの\
+  `git status`・`git diff`・`git log` などの読み取り系と、`ls`・`cat`・`grep` は、Claude Code が最初から確認なしで実行します。そのため定義には含めません。
+- 含めないもの\
+  `git push`・`gh pr create`・`gh pr merge` など共有に関わる操作は、毎回確認します。`gh api` は書き込みもできるため含めません。Playwright のクリックや入力も含めません。
+- テストの実行は任意のコードの実行\
+  テストや `npm run` のスクリプトは、リポジトリのコードをそのまま実行します。信頼できないリポジトリでは、Claude Code のフォルダの信頼の確認で拒否します。
+- シークレットの読み取り禁止が優先\
+  Claude Code は deny を allow より先に評価するため、`.env` などは許可したコマンドでも読み取れません。
+- 対象は Claude Code のみ\
+  Copilot・Codex・Antigravity には適用しません。
+- 定義の更新\
+  init-project を再実行すると、増えたルールを追記します。定義から削除したルールは、各プロジェクトの設定から自動では削除しません。
 
 ## シークレットの読み取り禁止
 
@@ -274,8 +305,3 @@ npm run smoke:playwright   # Playwright MCP の動作確認。PASS と表示さ�
 
 - 外部のスキルの更新\
   上流の差分を確認してから `ref` を更新します。スキルはエージェントへの指示とスクリプトを含むため、自動では更新しません。
-
-## 今後の予定
-
-- `gh`・`git` の読み取り系コマンドを許可する権限設定のテンプレート\
-  プラグインでは権限を配布できないため、プロジェクトの `.claude/settings.json` 用に用意します。
