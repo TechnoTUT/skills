@@ -1,4 +1,4 @@
-// permissions.json → Claude Code の permissions.allow 用ルール
+// permissions.json → Claude Code の permissions.allow・permissions.ask 用ルール
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -7,6 +7,14 @@ export const loadPermissions = (repoRoot) => JSON.parse(readFileSync(join(repoRo
 /** mode（generic・technotut・pbl-app）に応じた allow ルール。pbl-app には共通のものに加えて pbl-app 用を足す。 */
 export function claudeAllowRules(permissions, mode) {
   return [...permissions.common, ...(mode === "pbl-app" ? permissions["pbl-app"] : [])];
+}
+
+/** allow に一致しても毎回確認させるルール（git commit --amend など）。全モード共通。 */
+export const claudeAskRules = (permissions) => permissions.ask ?? [];
+
+/** ask の定義の誤りを返す。Bash(...) の形にし、全コマンドに一致するものは入れない。 */
+export function validateAskRules(rules) {
+  return rules.filter((r) => !/^Bash\(.*[^*\s].*\)$/.test(r) || r === "Bash(*)").map((r) => `${r}: ask は Bash(<コマンド>) の形で書く`);
 }
 
 /**

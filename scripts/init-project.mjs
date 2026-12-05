@@ -14,7 +14,7 @@ import { detectRepo, git } from "./lib/repo.mjs";
 import { loadDefinitions, devServers, pblAppServers } from "./lib/servers.mjs";
 import { projectTargets, entryFor, mergeFor } from "./lib/targets.mjs";
 import { loadSecrets, claudeDenyRules, mergeDenySettings, mergePermissionRules } from "./lib/secrets.mjs";
-import { loadPermissions, claudeAllowRules } from "./lib/permissions.mjs";
+import { loadPermissions, claudeAllowRules, claudeAskRules } from "./lib/permissions.mjs";
 import { loadPlugins, mergePluginSettings } from "./lib/plugins.mjs";
 
 const agentRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -72,7 +72,7 @@ export function initGeneric(root) {
   const denied = mergeDenySettings(before, claudeDenyRules(loadSecrets(agentRoot), "project"));
   if (denied !== before) done.push(`.claude/settings.json に、.env などのシークレットを読ませない設定を${before ? "追記" : "作成"}しました。`);
   // テスト・gh の読み取りなどを確認なしで実行させる（Claude Code。permissions.json）
-  const after = mergePermissionRules(denied, "allow", claudeAllowRules(loadPermissions(agentRoot), "generic"));
+  const after = withPermissions(denied, "generic");
   if (after !== denied) done.push(".claude/settings.json に、テストや gh の読み取りなどを確認なしで実行させる設定を追記しました。");
   if (after !== before) {
     mkdirSync(dirname(settingsFile), { recursive: true });
@@ -197,7 +197,13 @@ function initPblAppMcp(root, servers, done, notes) {
   return written;
 }
 
-/** pbl-app 用: permissions.allow を .claude/settings.local.json（各自の環境だけに効く）に書く。戻り値: 除外に足すパス。 */
+/** permissions.json の allow と ask を settings.json の文字列にマージする */
+function withPermissions(text, mode) {
+  const permissions = loadPermissions(agentRoot);
+  return mergePermissionRules(mergePermissionRules(text, "allow", claudeAllowRules(permissions, mode)), "ask", claudeAskRules(permissions));
+}
+
+/** pbl-app 用: permissions.allow・ask を .claude/settings.local.json（各自の環境だけに効く）に書く。戻り値: 除外に足すパス。 */
 function initPblAppPermissions(root, done, notes) {
   const rel = ".claude/settings.local.json";
   if (isTracked(root, rel)) {
@@ -206,7 +212,7 @@ function initPblAppPermissions(root, done, notes) {
   }
   const file = join(root, ".claude", "settings.local.json");
   const before = existsSync(file) ? readFileSync(file, "utf8") : "";
-  const after = mergePermissionRules(before, "allow", claudeAllowRules(loadPermissions(agentRoot), "pbl-app"));
+  const after = withPermissions(before, "pbl-app");
   if (after !== before) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, after);

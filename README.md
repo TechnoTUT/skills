@@ -183,7 +183,7 @@ node <skills のパス>/scripts/init-project.mjs <プロジェクトのパス>
 - シークレットの読み取り禁止\
   `.claude/settings.json` に設定を追記します。commit すると、`npm run setup` を実行していないメンバーにも適用されます。
 - 確認なしで実行するコマンド\
-  `.claude/settings.json` の `permissions.allow` に追記します。詳細は[確認なしで実行するコマンド](#確認なしで実行するコマンド)を参照します。
+  `.claude/settings.json` の `permissions.allow` と `permissions.ask` に追記します。詳細は[確認なしで実行するコマンド](#確認なしで実行するコマンド)を参照します。
 - CLAUDE.md は作成しない\
   Claude Code・Copilot・Codex・Antigravity はいずれも `AGENTS.md` を読み込みます。
   - 既に `CLAUDE.md` があるプロジェクトでは、Claude Code はそちらを優先して読み込みます。この場合は、`CLAUDE.md` に `@AGENTS.md` の1行を追加するよう案内を表示します。既存のファイルは変更しません。
@@ -225,6 +225,8 @@ Claude Code が確認を求めずに実行するコマンドとツールを、[`
 | テスト・整形・静的解析 | `npm test`・`npx prettier`・`uv run pytest`・`uv run ruff`・`go test`・`cargo clippy` |
 | MCP の読み取り | Context7 のすべてのツール、Playwright のページの表示・スナップショット・スクリーンショット・ログの取得 |
 
+- amend は毎回確認\
+  `git commit` は許可しますが、`--amend` を含む場合は ask のルールで毎回確認します。Claude Code は ask を allow より先に評価します。引数の先頭・途中・末尾の `--amend` に一致させています。git が受け付ける `--amen` のような省略形は対象外です。
 - 最初から許可されているもの\
   `git status`・`git diff`・`git log` などの読み取り系と、`ls`・`cat`・`grep` は、Claude Code が最初から確認なしで実行します。そのため定義には含めません。
 - 含めないもの\

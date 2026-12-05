@@ -1,5 +1,5 @@
 {
-  "$comment": "Claude Code で確認なしに実行させるコマンド・ツール。init-project がプロジェクトの permissions.allow に追記する。common は全プロジェクト、pbl-app は mikawa-pbl/pbl-app-* だけに追加する。git status・diff・log などの読み取り系は Claude Code が最初から許可しているので書かない。push・PR の作成・マージなど共有に関わる操作と、gh api のように書き込みもできるものは入れない。secrets.json の deny は allow より優先される。",
+  "$comment": "Claude Code で確認なしに実行させるコマンド・ツール。init-project がプロジェクトの permissions.allow に追記する。common は全プロジェクト、pbl-app は mikawa-pbl/pbl-app-* だけに追加する。ask は allow に一致しても毎回確認させるもので、permissions.ask に追記する（Claude Code は ask を allow より先に評価する）。git status・diff・log などの読み取り系は Claude Code が最初から許可しているので書かない。push・PR の作成・マージなど共有に関わる操作と、gh api のように書き込みもできるものは入れない。secrets.json の deny は allow より優先される。",
   "common": [
     "Bash(gh pr view *)",
     "Bash(gh pr list *)",
@@ -61,5 +61,10 @@
     "Bash(uv run python manage.py check *)",
     "Bash(uv run python manage.py test *)",
     "mcp__django__*"
+  ],
+  "ask": [
+    "Bash(git commit --amend *)",
+    "Bash(git commit * --amend *)",
+    "Bash(git commit * --amend)"
   ]
 }

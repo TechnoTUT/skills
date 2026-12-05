@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadExternalSkills, validateExternalSkills } from "./lib/external-skills.mjs";
-import { loadPermissions, validateAllowRules } from "./lib/permissions.mjs";
+import { loadPermissions, validateAllowRules, validateAskRules } from "./lib/permissions.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
@@ -55,6 +55,7 @@ const ownSkills = readdirSync(join(root, "skills"), { withFileTypes: true }).fil
 errors.push(...validateExternalSkills(loadExternalSkills(root), ownSkills).map((e) => `external-skills.json の ${e}`));
 const permissions = loadPermissions(root);
 errors.push(...validateAllowRules([...permissions.common, ...permissions["pbl-app"]]).map((e) => `permissions.json の ${e}`));
+errors.push(...validateAskRules(permissions.ask ?? []).map((e) => `permissions.json の ${e}`));
 
 for (const f of files.filter((f) => f.endsWith(".md"))) {
   const text = readFileSync(f, "utf8").replace(/```[\s\S]*?```/g, "");

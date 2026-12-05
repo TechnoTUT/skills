@@ -27,6 +27,7 @@ test("汎用: AGENTS.md と .gitignore を作り、2回目は何もしない", (
   const { deny, allow } = JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8")).permissions;
   assert.ok(deny.includes("Read(**/.env)"));
   assert.ok(allow.includes("Bash(gh pr view *)"));
+  assert.ok(JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8")).permissions.ask.includes("Bash(git commit --amend *)"));
   // pbl-app 用のルールは汎用には入れない
   assert.ok(!allow.includes("mcp__django__*"));
   const second = initGeneric(dir);
@@ -201,6 +202,7 @@ test("pbl-app: 確認なしで実行させる設定を settings.local.json に�
   const allow = JSON.parse(readFileSync(file, "utf8")).permissions.allow;
   assert.equal(allow[0], "Bash(make *)");
   assert.ok(allow.includes("Bash(gh pr view *)") && allow.includes("mcp__django__*"));
+  assert.ok(JSON.parse(readFileSync(file, "utf8")).permissions.ask.includes("Bash(git commit * --amend)"));
   g(dir, "check-ignore", "-q", "--", ".claude/settings.local.json");
   const before = readFileSync(file, "utf8");
   initPblApp(dir, "alpha");

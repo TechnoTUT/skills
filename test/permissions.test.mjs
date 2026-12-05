@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { loadPermissions, claudeAllowRules, validateAllowRules } from "../scripts/lib/permissions.mjs";
+import { loadPermissions, claudeAllowRules, claudeAskRules, validateAllowRules, validateAskRules } from "../scripts/lib/permissions.mjs";
 import { mergePermissionRules } from "../scripts/lib/secrets.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -11,6 +11,14 @@ test("permissions.json: 定義に誤りがなく、push と全コマンドの許
   const all = [...p.common, ...p["pbl-app"]];
   assert.deepEqual(validateAllowRules(all), []);
   assert.ok(!all.some((r) => /git push|gh pr (create|merge)|gh api/.test(r)));
+  assert.deepEqual(validateAskRules(p.ask), []);
+});
+
+test("git commit は許可し、--amend は位置によらず確認させる", () => {
+  const ask = claudeAskRules(loadPermissions(root));
+  assert.ok(loadPermissions(root).common.includes("Bash(git commit *)"));
+  for (const r of ["Bash(git commit --amend *)", "Bash(git commit * --amend *)", "Bash(git commit * --amend)"]) assert.ok(ask.includes(r));
+  assert.deepEqual(validateAskRules(["Bash(*)", "Read(x)", "Bash(git commit --amend *)"]).length, 2);
 });
 
 test("pbl-app にだけ pbl-app 用のルールを足す", () => {
