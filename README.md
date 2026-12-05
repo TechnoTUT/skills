@@ -6,6 +6,7 @@ TechnoTUT の開発で使う AI エージェントの設定を一括で導入し
 | --- | --- |
 | Model Context Protocol (MCP) サーバ | Context7・Playwright |
 | スキル | git-workflow・pr-review・code-style・writing-style・ui-style・yomiyasu |
+| 外部のスキル | brainstorming・subagent-driven-development・software-architecture・prompt-engineering・canvas-design |
 | 言語サーバー | Claude Code の LSP プラグイン rust-analyzer-lsp・gopls-lsp・typescript-lsp と、その本体 |
 | astryx | デザインシステムの CLI `@astryxdesign/cli` とスキル |
 | AGENTS.md の雛形 | 開発中のプロジェクトに配置する、エージェント向けの入口 |
@@ -48,8 +49,8 @@ Claude Code で次のコマンドを実行します。
   プラグインには版番号を付与していません。main への commit がそのまま更新として配信されます。
 - yomiyasu の導入\
   yomiyasu は別のマーケットプレイスのプラグインです。後述の `npm run setup` が、マーケットプレイスの登録と `yomiyasu@yomiyasu` のインストールまで実行します。登録先は `~/.claude/settings.json` で、自動更新も有効化します。手動で導入する場合は `/plugin marketplace add nanaism/yomiyasu` → `/plugin install yomiyasu@yomiyasu` を実行します。
-- 言語サーバー\
-  本体はプラグインでは配布できないため、後述の `npm run setup` が導入します。詳細は[言語サーバー](#言語サーバー)を参照します。
+- 言語サーバーと外部のスキル\
+  プラグインでは配布できないため、後述の `npm run setup` が導入します。詳細は[言語サーバー](#言語サーバー)と[外部のスキル](#外部のスキル)を参照します。
 - TechnoTUT のリポジトリでの導入\
   init-project が `.claude/settings.json` にマーケットプレイスとプラグインを登録します。そのリポジトリを開いて信頼すると、導入と自動更新の設定が完了します。
 
@@ -76,7 +77,7 @@ npm run setup
 - 既存の設定の保持\
   更新するのは `context7` と `playwright` の項目のみです。各自が設定した API キーなどの `headers` は引き継ぎます。書き込む前に `*.bak-<日時>` のバックアップを作成します。
 - スキルの配置\
-  このリポジトリの `skills/` と yomiyasu を配置します。yomiyasu は `~/.cache/technotut-skills/` に clone して取り込みます。同じ名前のスキルが既にある場合は、上書きせずにスキップします。
+  このリポジトリの `skills/`・yomiyasu・外部のスキルを配置します。yomiyasu と外部のスキルは `~/.cache/technotut-skills/` に取得して取り込みます。同じ名前のスキルが既にある場合は、上書きせずにスキップします。
 - astryx の導入\
   CLI が未導入の場合は、`npm i -g @astryxdesign/cli` でインストールし、`astryx init --user` でスキルを配置します。`--skip-astryx` で省略できます。
   - npm のグローバルのインストール先に書き込み権限がない場合は、sudo を使わずに `~/.local` にインストールします。Linux・macOS の `/usr/local` が該当します。
@@ -109,6 +110,22 @@ Claude Code の公式マーケットプレイス claude-plugins-official の LSP
 - 対象は Claude Code のみ  VS Code の Copilot と Antigravity は、エディタの言語機能を使用します。
 - 未導入の言語  Rust や Go を後から導入した場合は、`npm run setup` を再実行します。
 - PATH の設定  gopls は `$(go env GOPATH)/bin` に導入されます。PATH に含まれていない場合は、設定方法を表示します。
+
+## 外部のスキル
+
+他のリポジトリで公開されているスキルを、[`external-skills.json`](external-skills.json) で指定した版に固定して導入します。ライセンスの都合で、このリポジトリには複製しません。`npm run setup` が各自の環境に取得し、Claude Code の `~/.claude/skills/` と、Codex・Antigravity のスキルのフォルダに配置します。
+
+| スキル | 内容 | 出所 | ライセンス |
+| --- | --- | --- | --- |
+| brainstorming | 質問と案の比較で、曖昧な構想を設計にまとめる | obra/superpowers | MIT |
+| subagent-driven-development | タスクごとにサブエージェントを起動し、間にレビューを挟んで実装する | NeoLabHQ/context-engineering-kit | GPL-3.0 |
+| software-architecture | Clean Architecture・SOLID などの設計の指針 | NeoLabHQ/context-engineering-kit | GPL-3.0 |
+| prompt-engineering | コマンド・スキル・サブエージェント向けのプロンプトの書き方 | NeoLabHQ/context-engineering-kit | GPL-3.0 |
+| canvas-design | ポスターなどの静止画を PNG・PDF で作成する | anthropics/skills | Apache-2.0 |
+
+- 外部のスキルは英語  上流のまま導入するため、本文は英語です。このリポジトリの規約と食い違う場合は、プロジェクトの AGENTS.md と自前のスキルを優先します。
+- software-architecture は廃止前の版  上流では2026年3月にスキルから rules に移行しました。廃止の直前の版に固定しています。
+- name の変更  SKILL.md の name をフォルダ名に合わせて導入します。上流の name が `ddd:software-architecture` のようにプラグイン名を含む場合があるためです。
 
 ## 3. プロジェクトへの AGENTS.md の配置
 
@@ -226,6 +243,7 @@ npm run smoke:playwright   # Playwright MCP の動作確認。PASS と表示さ�
 | `secrets.json` | エージェントに読ませないファイルの一覧 |
 | `servers.json` | MCP サーバの唯一の定義。サークル固有のサーバには `"scope": "technotut"` を付与する。別のプラグインが Claude Code に導入するサーバには `"claude": false` を付与する |
 | `plugins.json` | 導入する Claude Code プラグイン。`"scope": "global"` は setup がユーザー設定に、`"technotut"` は init-project が TechnoTUT のリポジトリに登録する。`skills` を指定すると、そのフォルダのスキルを他のツールにも配置する。`builtin` は公式のマーケットプレイスで、登録を書き込まない。`lsp` は言語サーバーの本体のコマンド名 |
+| `external-skills.json` | 外部のスキル。`ref` はコミットの SHA で固定し、`license` も記述する。`npm run check` が形式を検証する |
 | `package.json`・`dev/package.json` の devDependencies | stdio サーバの版の正本。`@playwright/mcp`・`kubernetes-mcp-server` の版を完全に固定して記述する。Dependabot が更新の PR を作成する |
 | `.mcp.json`・`dev/.mcp.json` | technotut・technotut-dev プラグインの MCP の設定。`npm run generate` で生成して commit する。手動で編集しない。版は記述しない |
 | `bin/mcp-launch.mjs`・`dev/bin/mcp-launch.mjs` | stdio サーバの起動スクリプト。`node mcp-launch.mjs <パッケージ名> [引数]` の形式で起動する。版は起動のたびに同じフォルダの `package.json` から読み込み、引数の `{root}` をそのフォルダのパスに置換する。Windows では `npx` の直接起動が失敗する場合があるため、node から起動する。2つのファイルは同一の内容にする |
@@ -243,6 +261,9 @@ npm run smoke:playwright   # Playwright MCP の動作確認。PASS と表示さ�
   `servers.json` でサーバを追加・削除した場合と、HTTP サーバの URL を変更した場合のみです。`.mcp.json`・`dev/.mcp.json` も併せて commit します。commit を忘れると、継続的インテグレーション (CI) の `npm run check` が失敗します。
 - push 前の検証\
   `npm run check` と `npm test` を実行します。CI は Ubuntu・Windows・macOS で同じ検証と Playwright の接続確認を実行します。
+
+- 外部のスキルの更新\
+  上流の差分を確認してから `ref` を更新します。スキルはエージェントへの指示とスクリプトを含むため、自動では更新しません。
 
 ## 今後の予定
 

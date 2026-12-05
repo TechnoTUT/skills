@@ -17,6 +17,7 @@ import { loadDefinitions, globalServers } from "./lib/servers.mjs";
 import { TOOLS, userPaths, entryFor, mergeFor } from "./lib/targets.mjs";
 import { loadSecrets, claudeDenyRules, antigravityDenyRules, mergeDenySettings } from "./lib/secrets.mjs";
 import { loadPlugins, mergePluginSettings } from "./lib/plugins.mjs";
+import { loadExternalSkills, renameSkill } from "./lib/external-skills.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MARKER = ".technotut-skills"; // このリポジトリが置いたスキルの目印
@@ -80,6 +81,7 @@ const shell = process.platform === "win32";
 const run = (cmd, args, { quiet = false } = {}) => spawnSync(cmd, args, { stdio: quiet ? "ignore" : "inherit", shell });
 const hasCommand = (cmd, args = ["--version"]) => run(cmd, args, { quiet: true }).status === 0;
 const globalPlugins = loadPlugins(repoRoot, "global");
+const externalSkills = loadExternalSkills(repoRoot);
 const localPrefix = join(home, ".local");
 const localBin = join(localPrefix, "bin");
 
@@ -176,13 +178,16 @@ function sameTree(src, dest) {
   });
 }
 
-// 3. スキル（Codex: ~/.agents/skills、Antigravity: ~/.gemini/config/skills）
-//    このリポジトリの skills/ と、plugins.json で skills を指定した外部プラグイン（GitHub から取得）
+// 3. スキル
+//    Codex（~/.agents/skills）・Antigravity（~/.gemini/config/skills）: このリポジトリの skills/、
+//      plugins.json で skills を指定した外部プラグイン、external-skills.json の外部スキル
+//    Claude Code（~/.claude/skills）: external-skills.json の外部スキルのみ（skills/ はプラグインで配信する）
 if (!opt["skip-skills"]) {
-  const skillDirs = [...new Set(tools.map((t) => paths[t].skills).filter(Boolean))];
+  const toolDirs = [...new Set(tools.map((t) => paths[t].skills).filter(Boolean))];
+  const claudeDir = existsSync(paths.claude.detect) ? paths.claude.skills : null;
   const listSkills = (base) => readdirSync(base, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => ({ name: d.name, src: join(base, d.name) }));
-  const skills = skillDirs.length ? listSkills(join(repoRoot, "skills")) : [];
-  for (const p of skillDirs.length && !opt.uninstall ? globalPlugins.filter((x) => x.skills) : []) {
+  const skills = toolDirs.length ? listSkills(join(repoRoot, "skills")) : [];
+  for (const p of toolDirs.length && !opt.uninstall ? globalPlugins.filter((x) => x.skills) : []) {
     const cache = join(home, ".cache", "technotut-skills", p.name);
     const ok = existsSync(join(cache, ".git"))
       ? run("git", ["-C", cache, "pull", "-q", "--ff-only"], { quiet: true }).status === 0
@@ -191,31 +196,56 @@ if (!opt["skip-skills"]) {
     else console.warn(`\n${p.repo} を取得できなかったので、${p.name} のスキルは入れません。`);
   }
   for (const p of opt.uninstall ? globalPlugins.filter((x) => x.skills) : []) skills.push({ name: p.name, src: null });
-  for (const dir of skillDirs) {
-    console.log(`\nスキル → ${dir}`);
-    for (const { name, src } of skills) {
-      const dest = join(dir, name);
-      if (existsSync(dest) && !existsSync(join(dest, MARKER))) {
-        console.log(`  スキップ（同名の別スキルがあります）: ${dest}`);
-        continue;
-      }
-      if (opt.uninstall) {
-        if (existsSync(dest)) {
-          log(`  削除: ${dest}`);
-          if (!dry) rmSync(dest, { recursive: true, force: true });
-        }
-        continue;
-      }
-      if (existsSync(dest) && sameTree(src, dest)) {
-        console.log(`  変更なし: ${dest}`);
-        continue;
-      }
-      log(`  ${existsSync(dest) ? "更新" : "追加"}: ${dest}`);
-      if (dry) continue;
-      rmSync(dest, { recursive: true, force: true });
-      cpSync(src, dest, { recursive: true, filter: (f) => !f.split(/[\\/]/).includes(".git") });
-      writeFileSync(join(dest, MARKER), "TechnoTUT/skills が管理しています。npm run setup で更新されます。\n");
+  const external = !toolDirs.length && !claudeDir ? [] : opt.uninstall ? externalSkills.map((e) => ({ name: e.name, src: null })) : externalSkills.map(fetchExternalSkill).filter(Boolean);
+  for (const dir of toolDirs) syncSkills(dir, [...skills, ...external]);
+  if (claudeDir && external.length) syncSkills(claudeDir, external);
+}
+
+/** 外部スキルを ref の版で取得し、name をフォルダ名に合わせたものを返す（失敗時は null）。 */
+function fetchExternalSkill(e) {
+  const cache = join(home, ".cache", "technotut-skills", "external", e.repo.replace("/", "__"));
+  const git = (args) => run("git", ["-C", cache, ...args], { quiet: true }).status === 0;
+  const fail = () => (console.warn(`\n${e.repo} を取得できなかったので、${e.name} のスキルは入れません。`), null);
+  if (!existsSync(join(cache, ".git"))) {
+    // blob を必要な分のみ取得する partial clone。チェックアウトは対象のフォルダのみ
+    if (run("git", ["clone", "-q", "--filter=blob:none", "--no-checkout", `https://github.com/${e.repo}.git`, cache], { quiet: true }).status !== 0) return fail();
+  }
+  if (!git(["cat-file", "-e", `${e.ref}^{commit}`]) && !git(["fetch", "-q", "origin"])) return fail();
+  rmSync(join(cache, e.path), { recursive: true, force: true });
+  if (!git(["checkout", "-q", e.ref, "--", e.path])) return fail();
+  const prepared = join(home, ".cache", "technotut-skills", "prepared", e.name);
+  rmSync(prepared, { recursive: true, force: true });
+  cpSync(join(cache, e.path), prepared, { recursive: true });
+  const skillFile = join(prepared, "SKILL.md");
+  if (existsSync(skillFile)) writeFileSync(skillFile, renameSkill(readFileSync(skillFile, "utf8"), e.name));
+  return { name: e.name, src: prepared };
+}
+
+/** スキルをフォルダ dir に配置する。--uninstall のときと src が null のものは削除する。目印のない同名のスキルには触れない。 */
+function syncSkills(dir, skills) {
+  console.log(`\nスキル → ${dir}`);
+  for (const { name, src } of skills) {
+    const dest = join(dir, name);
+    if (existsSync(dest) && !existsSync(join(dest, MARKER))) {
+      console.log(`  スキップ（同名の別スキルがあります）: ${dest}`);
+      continue;
     }
+    if (opt.uninstall || !src) {
+      if (existsSync(dest)) {
+        log(`  削除: ${dest}`);
+        if (!dry) rmSync(dest, { recursive: true, force: true });
+      }
+      continue;
+    }
+    if (existsSync(dest) && sameTree(src, dest)) {
+      console.log(`  変更なし: ${dest}`);
+      continue;
+    }
+    log(`  ${existsSync(dest) ? "更新" : "追加"}: ${dest}`);
+    if (dry) continue;
+    rmSync(dest, { recursive: true, force: true });
+    cpSync(src, dest, { recursive: true, filter: (f) => !f.split(/[\\/]/).includes(".git") });
+    writeFileSync(join(dest, MARKER), "TechnoTUT/skills が管理しています。npm run setup で更新されます。\n");
   }
 }
 

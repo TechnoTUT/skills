@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadExternalSkills, validateExternalSkills } from "./lib/external-skills.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
@@ -48,6 +49,9 @@ for (const base of ["skills", "dev/skills"]) for (const dir of readdirSync(join(
   if (name !== dir.name) errors.push(`${base}/${dir.name}/SKILL.md: name がフォルダ名と一致しません (${name})`);
   if (!desc) errors.push(`${base}/${dir.name}/SKILL.md: description がありません`);
 }
+
+const ownSkills = readdirSync(join(root, "skills"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+errors.push(...validateExternalSkills(loadExternalSkills(root), ownSkills).map((e) => `external-skills.json の ${e}`));
 
 for (const f of files.filter((f) => f.endsWith(".md"))) {
   const text = readFileSync(f, "utf8").replace(/```[\s\S]*?```/g, "");

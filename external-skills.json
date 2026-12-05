@@ -1,0 +1,10 @@
+{
+  "$comment": "外部のリポジトリから取得して導入するスキル。ライセンスの都合で、このリポジトリには複製しない。npm run setup が ref の版を取得し、Claude Code（~/.claude/skills）と Codex・Antigravity のスキルのフォルダに配置する。ref はコミットの SHA で固定し、内容を確認してから更新する。",
+  "skills": {
+    "brainstorming": { "repo": "obra/superpowers", "path": "skills/brainstorming", "ref": "22f0b463e7a5e579904dd6211a520321035526f7", "license": "MIT" },
+    "subagent-driven-development": { "repo": "NeoLabHQ/context-engineering-kit", "path": "plugins/sadd/skills/subagent-driven-development", "ref": "820f1dbefe3e7f81cac0004a85f0ca03a15aa8a5", "license": "GPL-3.0" },
+    "software-architecture": { "repo": "NeoLabHQ/context-engineering-kit", "path": "plugins/ddd/skills/software-architecture", "ref": "387a64fb31934ce6186f1de223e0b52148eba17b", "license": "GPL-3.0" },
+    "prompt-engineering": { "repo": "NeoLabHQ/context-engineering-kit", "path": "plugins/customaize-agent/skills/prompt-engineering", "ref": "820f1dbefe3e7f81cac0004a85f0ca03a15aa8a5", "license": "GPL-3.0" },
+    "canvas-design": { "repo": "anthropics/skills", "path": "skills/canvas-design", "ref": "b9e19e6f44773509fbdd7001d77ff41a49a486c1", "license": "Apache-2.0" }
+  }
+}

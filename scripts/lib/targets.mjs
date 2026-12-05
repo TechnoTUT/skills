@@ -21,7 +21,11 @@ export function userPaths(home, env = {}) {
   return {
     copilot: { mcp: join(copilotHome, "mcp-config.json"), detect: copilotHome },
     codex: { mcp: join(codexHome, "config.toml"), detect: codexHome, skills: join(home, ".agents", "skills") },
-    claude: { settings: join(env.CLAUDE_CONFIG_DIR || join(home, ".claude"), "settings.json"), detect: env.CLAUDE_CONFIG_DIR || join(home, ".claude") },
+    claude: {
+      settings: join(env.CLAUDE_CONFIG_DIR || join(home, ".claude"), "settings.json"),
+      skills: join(env.CLAUDE_CONFIG_DIR || join(home, ".claude"), "skills"),
+      detect: env.CLAUDE_CONFIG_DIR || join(home, ".claude"),
+    },
     antigravity: {
       settings: join(home, ".gemini", "antigravity-cli", "settings.json"),
       mcp: join(home, ".gemini", "config", "mcp_config.json"),
