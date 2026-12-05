@@ -53,21 +53,35 @@ export function mergeJson(text, entries, { remove = false } = {}) {
   config.mcpServers ??= {};
   for (const [name, entry] of Object.entries(entries)) {
     if (remove) delete config.mcpServers[name];
-    else config.mcpServers[name] = entry;
+    else config.mcpServers[name] = withKeptAuth(config.mcpServers[name], entry, JSON_AUTH_KEYS);
   }
   return JSON.stringify(config, null, 2) + "\n";
 }
 
+// 各自の API キーなど（http サーバの認証）は、置き換えても引き継ぐ
+const JSON_AUTH_KEYS = ["headers"];
+const TOML_AUTH_KEYS = ["http_headers", "env_http_headers", "bearer_token_env_var"];
+function withKeptAuth(previous, entry, keys) {
+  if (!previous || typeof previous !== "object" || !("url" in entry || "serverUrl" in entry)) return entry;
+  const kept = Object.fromEntries(keys.filter((k) => previous[k] !== undefined).map((k) => [k, previous[k]]));
+  return { ...entry, ...kept };
+}
+
 const tomlKey = (k) => (/^[A-Za-z0-9_-]+$/.test(k) ? k : JSON.stringify(k));
 const tomlValue = (v) =>
-  Array.isArray(v) ? `[${v.map(tomlValue).join(", ")}]` : JSON.stringify(v);
+  Array.isArray(v)
+    ? `[${v.map(tomlValue).join(", ")}]`
+    : v && typeof v === "object"
+      ? `{ ${Object.entries(v).map(([k, x]) => `${tomlKey(k)} = ${tomlValue(x)}`).join(", ")} }`
+      : JSON.stringify(v);
 
 /**
  * Codex の config.toml にマージする。コメントや他の設定を保つため、
  * 管理対象の [mcp_servers.<name>]（とそのサブテーブル）だけを行単位で取り除いてから末尾に追記する。
  */
 export function mergeToml(text, entries, { remove = false } = {}) {
-  parseToml(text); // 壊れた既存ファイルには手を出さない
+  const previous = parseToml(text).mcp_servers ?? {}; // 壊れた既存ファイルには手を出さない
+  entries = Object.fromEntries(Object.entries(entries).map(([n, e]) => [n, withKeptAuth(previous[n], e, TOML_AUTH_KEYS)]));
   const names = new Set(Object.keys(entries));
   const header = /^\s*\[\s*mcp_servers\s*\.\s*(?:"([^"]+)"|([A-Za-z0-9_-]+))\s*(?:\..*)?\]\s*(?:#.*)?$/;
   const anyHeader = /^\s*\[/;

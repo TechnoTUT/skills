@@ -101,3 +101,15 @@ test("サークル固有は http のみ・グローバルの設定には入ら�
   assert.throws(() => resolveServers({ c: { type: "npm", package: "x", scope: "technotut" } }, { x: "1.0.0" }), /http のみ/);
   assert.throws(() => resolveServers({ d: { type: "http", url: "u", scope: "other" } }, {}), /scope/);
 });
+
+test("http サーバの各自の認証（ヘッダ）は引き継ぐ", () => {
+  const json = JSON.stringify({ mcpServers: { context7: { url: "old", headers: { Authorization: "Bearer K" } } } });
+  const merged = JSON.parse(mergeJson(json, entries("antigravity"))).mcpServers.context7;
+  assert.deepEqual(merged, { url: "https://mcp.context7.com/mcp", headers: { Authorization: "Bearer K" } });
+  const toml = '[mcp_servers.context7]\nurl = "old"\nbearer_token_env_var = "CTX7"\n\n[mcp_servers.context7.http_headers]\nX = "1"\n';
+  const t = parse(mergeToml(toml, entries("codex"))).mcp_servers.context7;
+  assert.deepEqual(JSON.parse(JSON.stringify(t)), { url: "https://mcp.context7.com/mcp", bearer_token_env_var: "CTX7", http_headers: { X: "1" } });
+  // stdio サーバは丸ごと置き換える
+  const pw = JSON.parse(mergeJson(JSON.stringify({ mcpServers: { playwright: { command: "npx", headers: {} } } }), entries("antigravity"))).mcpServers.playwright;
+  assert.equal(pw.headers, undefined);
+});

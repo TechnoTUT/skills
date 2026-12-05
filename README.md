@@ -57,7 +57,7 @@ npm run setup
 | Antigravity | `~/.gemini/config/mcp_config.json`、スキルは `~/.gemini/config/skills/` |
 
 - 設定フォルダがあるツールだけを自動で選びます。`--tools copilot,codex` のように指定もできます。
-- **既存の設定は残します。** 書き換えるのは `context7` と `playwright` の項目だけで、書き込む前に `*.bak-<日時>` のバックアップを作ります。
+- **既存の設定は残します。** 書き換えるのは `context7` と `playwright` の項目だけで、各自が付けた API キー（`headers` など）は引き継ぎます。書き込む前に `*.bak-<日時>` のバックアップを作ります。
 - 同じ名前のスキルを自分で置いている場合は、上書きせずにスキップします。
 - astryx の CLI が無ければ `npm i -g @astryxdesign/cli` で入れ、`astryx init --user` でスキルを置きます（`--skip-astryx` で省略）。
 - 取り外すときは `npm run setup -- --uninstall` です。
