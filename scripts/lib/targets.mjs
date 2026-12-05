@@ -8,7 +8,7 @@ import { stdioCommand } from "./servers.mjs";
 export function toClaudePlugin(servers) {
   const launcher = "${CLAUDE_PLUGIN_ROOT}/bin/mcp-launch.mjs";
   const mcpServers = {};
-  for (const s of servers) {
+  for (const s of servers.filter((x) => x.claude)) {
     mcpServers[s.name] = s.type === "http" ? { type: "http", url: s.url } : stdioCommand(s, launcher);
   }
   return { mcpServers };
@@ -36,7 +36,7 @@ export const TOOLS = ["copilot", "codex", "antigravity"];
 /** ツールごとの1サーバ分のエントリ。 */
 export function entryFor(tool, server, launcherPath) {
   if (server.type === "http") {
-    if (tool === "claude") return { type: "http", url: server.url };
+    if (tool === "claude" || tool === "vscode") return { type: "http", url: server.url };
     if (tool === "copilot") return { type: "http", url: server.url, tools: ["*"] };
     if (tool === "antigravity") return { url: server.url };
     if (tool === "codex") return { url: server.url };
@@ -46,14 +46,14 @@ export function entryFor(tool, server, launcherPath) {
   return cmd;
 }
 
-/** JSON 形式（mcpServers キー）の設定にマージする。text は既存ファイルの内容（無ければ空）。 */
-export function mergeJson(text, entries, { remove = false } = {}) {
+/** JSON 形式の設定にマージする。text は既存ファイルの内容（無ければ空）。key は mcpServers（VS Code の .vscode/mcp.json は servers）。 */
+export function mergeJson(text, entries, { remove = false, key = "mcpServers" } = {}) {
   const config = text.trim() ? JSON.parse(text) : {};
   if (typeof config !== "object" || Array.isArray(config)) throw new Error("設定ファイルが JSON オブジェクトではありません");
-  config.mcpServers ??= {};
+  config[key] ??= {};
   for (const [name, entry] of Object.entries(entries)) {
-    if (remove) delete config.mcpServers[name];
-    else config.mcpServers[name] = withKeptAuth(config.mcpServers[name], entry, JSON_AUTH_KEYS);
+    if (remove) delete config[key][name];
+    else config[key][name] = withKeptAuth(config[key][name], entry, JSON_AUTH_KEYS);
   }
   return JSON.stringify(config, null, 2) + "\n";
 }
@@ -105,17 +105,18 @@ export function mergeToml(text, entries, { remove = false } = {}) {
   return result;
 }
 
-export function mergeFor(tool, text, entries, opts) {
-  return tool === "codex" ? mergeToml(text, entries, opts) : mergeJson(text, entries, opts);
+export function mergeFor(tool, text, entries, opts = {}) {
+  if (tool === "codex") return mergeToml(text, entries, opts);
+  return mergeJson(text, entries, { ...opts, key: tool === "vscode" ? "servers" : "mcpServers" });
 }
 
 /**
- * プロジェクト単位の MCP 設定（サークル固有のサーバを TechnoTUT のリポジトリにだけ入れるため）。
- * .mcp.json は Claude Code と VS Code Copilot（ワークスペース直下の .mcp.json）が読む。
+ * Claude Code 以外のツールの、プロジェクト単位の MCP 設定（サークル固有の http サーバを TechnoTUT のリポジトリにだけ入れる）。
+ * Claude Code は technotut-circle プラグインで入れるので、Claude Code も読むルートの .mcp.json は使わない（二重になるため）。
  */
 export function projectTargets(root) {
   return [
-    { tool: "claude", label: "Claude Code・Copilot", rel: ".mcp.json" },
+    { tool: "vscode", label: "VS Code Copilot", rel: ".vscode/mcp.json" },
     { tool: "codex", label: "Codex", rel: ".codex/config.toml" },
     { tool: "antigravity", label: "Antigravity", rel: ".agents/mcp_config.json" },
   ].map((t) => ({ ...t, file: join(root, ...t.rel.split("/")) }));

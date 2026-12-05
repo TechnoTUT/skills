@@ -19,9 +19,22 @@ for (const f of files.filter((f) => f.endsWith(".json"))) {
   }
 }
 
-const plugin = JSON.parse(readFileSync(join(root, ".claude-plugin/plugin.json"), "utf8"));
 const market = JSON.parse(readFileSync(join(root, ".claude-plugin/marketplace.json"), "utf8"));
-if (!market.plugins.some((p) => p.name === plugin.name)) errors.push("marketplace.json に plugin.json と同じ名前のプラグインがありません");
+for (const entry of market.plugins) {
+  const manifest = join(root, entry.source, ".claude-plugin", "plugin.json");
+  if (!existsSync(manifest)) {
+    errors.push(`marketplace.json の ${entry.name}: ${entry.source}/.claude-plugin/plugin.json がありません`);
+    continue;
+  }
+  const plugin = JSON.parse(readFileSync(manifest, "utf8"));
+  if (plugin.name !== entry.name) errors.push(`marketplace.json の ${entry.name} と ${entry.source} の plugin.json の名前が違います`);
+  if ("version" in plugin || "version" in entry) errors.push(`${entry.name}: version を書くと commit が利用者に届かなくなります`);
+}
+
+// ランチャーはルートと circle/ に同じものを置く（各プラグインのフォルダの中に必要なため）
+if (readFileSync(join(root, "bin/mcp-launch.mjs"), "utf8") !== readFileSync(join(root, "circle/bin/mcp-launch.mjs"), "utf8")) {
+  errors.push("bin/mcp-launch.mjs と circle/bin/mcp-launch.mjs が違います。bin/ のものを circle/bin/ にコピーします");
+}
 
 for (const base of ["skills", "circle/skills"]) for (const dir of readdirSync(join(root, base), { withFileTypes: true }).filter((d) => d.isDirectory())) {
   const file = join(root, base, dir.name, "SKILL.md");

@@ -8,7 +8,9 @@
       "command": "node",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/bin/mcp-launch.mjs",
-        "playwright"
+        "@playwright/mcp",
+        "--isolated",
+        "--headless"
       ]
     }
   }

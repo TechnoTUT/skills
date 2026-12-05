@@ -14,6 +14,7 @@ import { detectRepo, git } from "./lib/repo.mjs";
 import { loadDefinitions, circleServers } from "./lib/servers.mjs";
 import { projectTargets, entryFor, mergeFor } from "./lib/targets.mjs";
 import { loadSecrets, claudeDenyRules, mergeDenySettings } from "./lib/secrets.mjs";
+import { loadPlugins, mergePluginSettings } from "./lib/plugins.mjs";
 
 const agentRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const template = (name) => readFileSync(join(agentRoot, "templates", name), "utf8");
@@ -73,62 +74,88 @@ export function initGeneric(root) {
     writeFileSync(settingsFile, after);
     done.push(`.claude/settings.json に、.env などのシークレットを読ませない設定を${before ? "追記" : "作成"}しました。`);
   }
+  // PR と issue のテンプレート（既存のものは上書きしない）
+  const added = copyMissing(join(agentRoot, "templates", "github"), join(root, ".github"));
+  if (added.length) done.push(`PR・issue のテンプレートを置きました: ${added.map((f) => `.github/${f}`).join(", ")}`);
+  else if (existsSync(join(root, ".github", "PULL_REQUEST_TEMPLATE.md"))) notes.push(".github の PR テンプレートは既にあるので変更しません。");
   checkClaudeMd(root, "AGENTS.md", notes);
   return { done, notes };
 }
 
-/** プロジェクトの .claude/settings.json に、マーケットプレイス（自動更新オン）とプラグインの有効化を追記する。 */
-export function mergePluginSettings(text) {
-  const settings = text.trim() ? JSON.parse(text) : {};
-  settings.extraKnownMarketplaces ??= {};
-  settings.extraKnownMarketplaces.skills = { source: { source: "github", repo: "TechnoTUT/skills" }, autoUpdate: true };
-  settings.enabledPlugins ??= {};
-  settings.enabledPlugins["technotut@skills"] = true;
-  return JSON.stringify(settings, null, 2) + "\n";
+/** src 以下のファイルを、dest に無いものだけコピーする。戻り値: コピーしたファイル（dest からの相対パス）。 */
+function copyMissing(src, dest, rel = "") {
+  const added = [];
+  for (const entry of readdirSync(join(src, rel), { withFileTypes: true })) {
+    const r = rel ? `${rel}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      added.push(...copyMissing(src, dest, r));
+    } else if (!existsSync(join(dest, ...r.split("/")))) {
+      mkdirSync(dirname(join(dest, ...r.split("/"))), { recursive: true });
+      cpSync(join(src, ...r.split("/")), join(dest, ...r.split("/")));
+      added.push(r);
+    }
+  }
+  return added;
 }
 
 const MARKER = ".technotut-skills"; // このリポジトリが置いたスキルの目印
 
-/** TechnoTUT/* のリポジトリ用: サークル固有の MCP とスキルをプロジェクト単位で入れる（commit して共有する）。 */
-export function initCircle(root, { servers = circleServers(loadDefinitions(agentRoot)), skillsDir = join(agentRoot, "circle", "skills") } = {}) {
+/** TechnoTUT/* のリポジトリで有効にする Claude Code のプラグイン（共通の technotut と、scope: technotut のもの） */
+export const circlePlugins = (all = loadPlugins(agentRoot)) => all.filter((p) => p.scope === "technotut" || p.name === "technotut");
+
+/**
+ * TechnoTUT/* のリポジトリ用: サークル固有のプラグイン・MCP・スキルをプロジェクト単位で入れる（commit して共有する）。
+ *   Claude Code: .claude/settings.json で technotut-circle（MCP・スキル）と cloudflare などのプラグインを有効にする
+ *   他のツール: http の MCP をプロジェクトの設定に書き、スキルを .agents/skills/ にコピーする
+ */
+export function initCircle(
+  root,
+  { servers = circleServers(loadDefinitions(agentRoot)), skillsDir = join(agentRoot, "circle", "skills"), plugins = circlePlugins() } = {},
+) {
   const done = [];
   const notes = [];
-  if (servers.length) {
-    for (const target of projectTargets(root)) {
-      const entries = Object.fromEntries(servers.map((s) => [s.name, entryFor(target.tool, s)]));
-      const before = existsSync(target.file) ? readFileSync(target.file, "utf8") : "";
-      const after = mergeFor(target.tool, before, entries); // 管理対象の名前だけを書き換え、他の設定は残す
-      if (after === before) continue;
-      mkdirSync(dirname(target.file), { recursive: true });
-      writeFileSync(target.file, after);
-      done.push(`${target.rel}（${target.label}）にサークル固有の MCP（${servers.map((s) => s.name).join(", ")}）を${before ? "追記" : "作成"}しました。`);
-    }
-    notes.push("Claude Code では、プロジェクトの .mcp.json のサーバを初回に承認する必要があります（/mcp で確認）。Codex は信頼済みのプロジェクトでだけ .codex/config.toml を読みます。");
-  }
-  const skills = existsSync(skillsDir)
-    ? readdirSync(skillsDir, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(skillsDir, d.name, "SKILL.md"))).map((d) => d.name)
-    : [];
-  for (const base of [".claude/skills", ".agents/skills"]) {
-    for (const name of skills) {
-      const dest = join(root, ...base.split("/"), name);
-      if (existsSync(dest) && !existsSync(join(dest, MARKER))) {
-        notes.push(`${base}/${name} に同名の別スキルがあるので変更しません。`);
-        continue;
-      }
-      rmSync(dest, { recursive: true, force: true });
-      cpSync(join(skillsDir, name), dest, { recursive: true });
-      writeFileSync(join(dest, MARKER), "TechnoTUT/skills が管理しています。init-project を再実行すると更新されます。\n");
-      done.push(`${base}/${name} にサークル固有のスキルを置きました。`);
-    }
-  }
-  // Claude Code: このリポジトリを開いたメンバーに、共通プラグインを自動更新つきで導入する
+
+  // Claude Code: マーケットプレイス（自動更新オン）とプラグイン
   const settingsFile = join(root, ".claude", "settings.json");
   const before = existsSync(settingsFile) ? readFileSync(settingsFile, "utf8") : "";
-  const after = mergePluginSettings(before);
+  const after = mergePluginSettings(before, plugins);
   if (after !== before) {
     mkdirSync(dirname(settingsFile), { recursive: true });
     writeFileSync(settingsFile, after);
-    done.push(".claude/settings.json に TechnoTUT/skills のマーケットプレイス（自動更新オン）と technotut プラグインを登録しました。");
+    done.push(`.claude/settings.json に Claude Code のプラグイン（${plugins.map((p) => p.id).join(", ")}）を自動更新つきで登録しました。`);
+  }
+
+  // 他のツール: http のサーバだけをプロジェクトの設定に書く（stdio はランチャーの場所が端末ごとに違うため、Claude Code のプラグインでだけ使う）
+  const http = servers.filter((s) => s.type === "http");
+  const stdio = servers.filter((s) => s.type === "stdio");
+  if (http.length) {
+    for (const target of projectTargets(root)) {
+      const entries = Object.fromEntries(http.map((s) => [s.name, entryFor(target.tool, s)]));
+      const prev = existsSync(target.file) ? readFileSync(target.file, "utf8") : "";
+      const next = mergeFor(target.tool, prev, entries); // 管理対象の名前だけを書き換え、他の設定は残す
+      if (next === prev) continue;
+      mkdirSync(dirname(target.file), { recursive: true });
+      writeFileSync(target.file, next);
+      done.push(`${target.rel}（${target.label}）にサークル固有の MCP（${http.map((s) => s.name).join(", ")}）を${prev ? "追記" : "作成"}しました。`);
+    }
+    notes.push("Codex は信頼済みのプロジェクトでだけ .codex/config.toml を読みます。");
+  }
+  if (stdio.length) notes.push(`${stdio.map((s) => s.name).join(", ")} は Claude Code（technotut-circle プラグイン）でだけ使えます。`);
+
+  // 他のツール: サークル固有のスキル（Claude Code はプラグインで入る）
+  const skills = existsSync(skillsDir)
+    ? readdirSync(skillsDir, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(skillsDir, d.name, "SKILL.md"))).map((d) => d.name)
+    : [];
+  for (const name of skills) {
+    const dest = join(root, ".agents", "skills", name);
+    if (existsSync(dest) && !existsSync(join(dest, MARKER))) {
+      notes.push(`.agents/skills/${name} に同名の別スキルがあるので変更しません。`);
+      continue;
+    }
+    rmSync(dest, { recursive: true, force: true });
+    cpSync(join(skillsDir, name), dest, { recursive: true });
+    writeFileSync(join(dest, MARKER), "TechnoTUT/skills が管理しています。init-project を再実行すると更新されます。\n");
+    done.push(`.agents/skills/${name} にサークル固有のスキルを置きました。`);
   }
   if (done.length) done.push("これらのファイルを commit すると、このリポジトリを使うメンバー全員に届きます。");
   return { done, notes };

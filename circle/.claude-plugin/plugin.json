@@ -1,0 +1,6 @@
+{
+  "name": "technotut-circle",
+  "description": "TechnoTUT のリポジトリでだけ使うサークル固有の MCP サーバ（TechnoTUT Network のドキュメント・Kubernetes）とスキル",
+  "author": { "name": "TechnoTUT" },
+  "repository": "https://github.com/TechnoTUT/skills"
+}

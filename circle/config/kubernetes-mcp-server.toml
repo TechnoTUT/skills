@@ -1,0 +1,12 @@
+# kubernetes-mcp-server の設定（TechnoTUT/skills が配る既定）
+# https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+
+# 削除などの破壊的なツールを隠す。参照・作成・更新はできる。
+# 参照だけにするなら read_only = true にする。どちらもクラスタ側の権限は変えない（最終的な制限は RBAC で行う）。
+disable_destructive = true
+
+# Secret はエージェントに読ませない（secrets.json と同じ方針）
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "Secret"

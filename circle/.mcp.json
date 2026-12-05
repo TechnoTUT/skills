@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "technotut-network-docs": {
+      "type": "http",
+      "url": "https://network.technotut.net/mcp"
+    },
+    "kubernetes": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/mcp-launch.mjs",
+        "kubernetes-mcp-server",
+        "--config",
+        "{root}/config/kubernetes-mcp-server.toml"
+      ]
+    }
+  }
+}

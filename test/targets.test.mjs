@@ -10,20 +10,25 @@ const servers = resolveServers(
     context7: { type: "http", url: "https://mcp.context7.com/mcp" },
     playwright: { type: "npm", package: "@playwright/mcp", args: ["--isolated"] },
   },
-  { "@playwright/mcp": "0.0.85" },
+  { global: { "@playwright/mcp": "0.0.85" } },
 );
 const launcher = "/opt/agent/bin/mcp-launch.mjs";
 const entries = (tool) => Object.fromEntries(servers.map((s) => [s.name, entryFor(tool, s, launcher)]));
 
 test("バージョンが固定されていなければ拒否する", () => {
-  assert.throws(() => resolveServers({ p: { type: "npm", package: "x" } }, { x: "^1.0.0" }));
+  assert.throws(() => resolveServers({ p: { type: "npm", package: "x" } }, { global: { x: "^1.0.0" } }));
+  // scope が technotut の版は circle/package.json から読む
+  assert.throws(() => resolveServers({ p: { type: "npm", package: "x", scope: "technotut" } }, { global: { x: "1.0.0" } }), /circle\/package\.json/);
 });
 
 test("Claude プラグインは CLAUDE_PLUGIN_ROOT 経由で起動する", () => {
   const c = toClaudePlugin(servers);
   // 版は書かない（ランチャーが起動時に package.json から読むので、版の更新に generate が要らない）
-  assert.deepEqual(c.mcpServers.playwright, { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/bin/mcp-launch.mjs", "playwright"] });
+  assert.deepEqual(c.mcpServers.playwright, { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/bin/mcp-launch.mjs", "@playwright/mcp", "--isolated"] });
   assert.equal(c.mcpServers.context7.type, "http");
+  // claude: false のサーバ（別のプラグインが入れるもの）は書かない
+  const skip = resolveServers({ cf: { type: "http", url: "u", claude: false } }, {});
+  assert.deepEqual(toClaudePlugin(skip), { mcpServers: {} });
 });
 
 test("OS ごとのパス", () => {
@@ -90,16 +95,21 @@ test("空の TOML にも書ける・壊れた TOML は拒否する", () => {
   assert.throws(() => mergeToml("[broken", entries("codex")));
 });
 
-test("サークル固有は http のみ・グローバルの設定には入らない", async () => {
+test("サークル固有のサーバはグローバルの設定に入らない", async () => {
   const { globalServers, circleServers } = await import("../scripts/lib/servers.mjs");
   const all = resolveServers(
-    { a: { type: "http", url: "u" }, b: { type: "http", url: "v", scope: "technotut" } },
-    {},
+    { a: { type: "http", url: "u" }, b: { type: "http", url: "v", scope: "technotut" }, k: { type: "npm", package: "k", scope: "technotut" } },
+    { technotut: { k: "0.1.3" } },
   );
   assert.deepEqual(globalServers(all).map((s) => s.name), ["a"]);
-  assert.deepEqual(circleServers(all).map((s) => s.name), ["b"]);
-  assert.throws(() => resolveServers({ c: { type: "npm", package: "x", scope: "technotut" } }, { x: "1.0.0" }), /http のみ/);
+  assert.deepEqual(circleServers(all).map((s) => s.name), ["b", "k"]);
   assert.throws(() => resolveServers({ d: { type: "http", url: "u", scope: "other" } }, {}), /scope/);
+});
+
+test("VS Code の .vscode/mcp.json は servers キーに書く", async () => {
+  const { mergeFor } = await import("../scripts/lib/targets.mjs");
+  const out = JSON.parse(mergeFor("vscode", '{"servers":{"mine":{"type":"stdio"}}}', { a: entryFor("vscode", { type: "http", url: "u" }) }));
+  assert.deepEqual(out, { servers: { mine: { type: "stdio" }, a: { type: "http", url: "u" } } });
 });
 
 test("http サーバの各自の認証（ヘッダ）は引き継ぐ", () => {

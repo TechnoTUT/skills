@@ -21,7 +21,9 @@ test("汎用: AGENTS.md と .gitignore を作り、2回目は何もしない", (
   assert.ok(existsSync(join(dir, "AGENTS.md")));
   assert.equal(readFileSync(join(dir, ".gitignore"), "utf8").split("\n").filter((l) => l === ".playwright-mcp/").length, 1);
   assert.match(readFileSync(join(dir, ".gitignore"), "utf8"), /^dist\/\n/);
-  assert.equal(first.done.length, 3);
+  assert.equal(first.done.length, 4);
+  assert.ok(existsSync(join(dir, ".github", "PULL_REQUEST_TEMPLATE.md")));
+  assert.ok(existsSync(join(dir, ".github", "ISSUE_TEMPLATE", "1-bug-report.md")));
   const deny = JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8")).permissions.deny;
   assert.ok(deny.includes("Read(**/.env)"));
   const second = initGeneric(dir);
@@ -32,7 +34,10 @@ test("汎用: 既存の AGENTS.md は変えず、CLAUDE.md があれば案内す
   const dir = repo();
   writeFileSync(join(dir, "AGENTS.md"), "mine\n");
   writeFileSync(join(dir, "CLAUDE.md"), "claude\n");
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, ".github", "PULL_REQUEST_TEMPLATE.md"), "my template\n");
   const r = initGeneric(dir);
+  assert.equal(readFileSync(join(dir, ".github", "PULL_REQUEST_TEMPLATE.md"), "utf8"), "my template\n");
   assert.equal(readFileSync(join(dir, "AGENTS.md"), "utf8"), "mine\n");
   assert.equal(readFileSync(join(dir, "CLAUDE.md"), "utf8"), "claude\n");
   assert.ok(r.notes.some((n) => n.includes("@AGENTS.md")));
@@ -85,40 +90,54 @@ test("pbl-app: InvTechno の setup_agent.py が作った案内はそのまま使
   assert.ok(r.done.some((d) => d.includes("そのまま使います")));
 });
 
-test("TechnoTUT: サークル固有の MCP とスキルをプロジェクト単位で入れ、既存設定は残す", () => {
+const circleOpts = (skillsDir) => ({
+  servers: [
+    { name: "technotut-network-docs", scope: "technotut", claude: true, type: "http", url: "https://network.technotut.net/mcp" },
+    { name: "kubernetes", scope: "technotut", claude: true, type: "stdio", package: "kubernetes-mcp-server", version: "0.1.3", args: [] },
+  ],
+  skillsDir,
+  plugins: [
+    { name: "technotut", id: "technotut@skills", scope: "global", marketplace: "skills", repo: "TechnoTUT/skills" },
+    { name: "cloudflare", id: "cloudflare@cloudflare", scope: "technotut", marketplace: "cloudflare", repo: "cloudflare/skills" },
+  ],
+});
+
+test("TechnoTUT: プラグインを有効にし、他のツールには http の MCP とスキルを入れ、既存設定は残す", () => {
   const dir = repo();
-  writeFileSync(join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { mine: { type: "http", url: "https://example.com" } } }));
+  mkdirSync(join(dir, ".vscode"));
+  writeFileSync(join(dir, ".vscode", "mcp.json"), JSON.stringify({ servers: { mine: { type: "http", url: "https://example.com" } } }));
   const skillsDir = mkdtempSync(join(tmpdir(), "circle-skills-"));
   mkdirSync(join(skillsDir, "net"));
   writeFileSync(join(skillsDir, "net", "SKILL.md"), "---\nname: net\ndescription: d\n---\n");
-  const servers = [{ name: "technotut-network-docs", scope: "technotut", type: "http", url: "https://network.technotut.net/mcp" }];
-  const first = initCircle(dir, { servers, skillsDir });
-  const mcp = JSON.parse(readFileSync(join(dir, ".mcp.json"), "utf8"));
-  assert.equal(mcp.mcpServers.mine.url, "https://example.com");
-  assert.deepEqual(mcp.mcpServers["technotut-network-docs"], { type: "http", url: "https://network.technotut.net/mcp" });
+  const first = initCircle(dir, circleOpts(skillsDir));
+  const settings = JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8"));
+  assert.deepEqual(settings.enabledPlugins, { "technotut@skills": true, "cloudflare@cloudflare": true });
+  assert.equal(settings.extraKnownMarketplaces.cloudflare.source.repo, "cloudflare/skills");
+  assert.equal(settings.extraKnownMarketplaces.skills.autoUpdate, true);
+  const vscode = JSON.parse(readFileSync(join(dir, ".vscode", "mcp.json"), "utf8")).servers;
+  assert.equal(vscode.mine.url, "https://example.com");
+  assert.deepEqual(vscode["technotut-network-docs"], { type: "http", url: "https://network.technotut.net/mcp" });
+  assert.equal(vscode.kubernetes, undefined); // stdio は Claude Code のプラグインでだけ使う
+  assert.ok(!existsSync(join(dir, ".mcp.json"))); // Claude Code はプラグインで入るので、ルートの .mcp.json は作らない
   assert.equal(parse(readFileSync(join(dir, ".codex", "config.toml"), "utf8")).mcp_servers["technotut-network-docs"].url, "https://network.technotut.net/mcp");
   assert.deepEqual(JSON.parse(readFileSync(join(dir, ".agents", "mcp_config.json"), "utf8")).mcpServers["technotut-network-docs"], { url: "https://network.technotut.net/mcp" });
-  assert.ok(existsSync(join(dir, ".claude", "skills", "net", "SKILL.md")));
   assert.ok(existsSync(join(dir, ".agents", "skills", "net", "SKILL.md")));
-  assert.ok(first.done.length >= 5);
-  const settings = JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8"));
-  assert.equal(settings.enabledPlugins["technotut@skills"], true);
-  assert.equal(settings.extraKnownMarketplaces.skills.autoUpdate, true);
-  assert.equal(settings.extraKnownMarketplaces.skills.source.repo, "TechnoTUT/skills");
-  const snapshot = readFileSync(join(dir, ".mcp.json"), "utf8");
-  initCircle(dir, { servers, skillsDir });
-  assert.equal(readFileSync(join(dir, ".mcp.json"), "utf8"), snapshot);
+  assert.ok(!existsSync(join(dir, ".claude", "skills")));
+  assert.ok(first.notes.some((n) => n.includes("kubernetes")));
+  const snapshot = readFileSync(join(dir, ".claude", "settings.json"), "utf8");
+  initCircle(dir, circleOpts(skillsDir));
+  assert.equal(readFileSync(join(dir, ".claude", "settings.json"), "utf8"), snapshot);
 });
 
 test("TechnoTUT: 同名の自作スキルは上書きしない", () => {
   const dir = repo();
-  mkdirSync(join(dir, ".claude", "skills", "net"), { recursive: true });
-  writeFileSync(join(dir, ".claude", "skills", "net", "SKILL.md"), "mine");
+  mkdirSync(join(dir, ".agents", "skills", "net"), { recursive: true });
+  writeFileSync(join(dir, ".agents", "skills", "net", "SKILL.md"), "mine");
   const skillsDir = mkdtempSync(join(tmpdir(), "circle-skills-"));
   mkdirSync(join(skillsDir, "net"));
   writeFileSync(join(skillsDir, "net", "SKILL.md"), "circle");
-  const r = initCircle(dir, { servers: [], skillsDir });
-  assert.equal(readFileSync(join(dir, ".claude", "skills", "net", "SKILL.md"), "utf8"), "mine");
+  const r = initCircle(dir, { ...circleOpts(skillsDir), servers: [] });
+  assert.equal(readFileSync(join(dir, ".agents", "skills", "net", "SKILL.md"), "utf8"), "mine");
   assert.ok(r.notes.some((n) => n.includes("同名")));
 });
 
@@ -133,4 +152,5 @@ test("汎用・pbl-app ではサークル固有のものを入れない", () => 
   initPblApp(pbl, "alpha");
   assert.ok(!existsSync(join(pbl, ".mcp.json")));
   assert.ok(!existsSync(join(pbl, ".claude")));
+  assert.ok(!existsSync(join(pbl, ".github")));
 });
