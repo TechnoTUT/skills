@@ -1,6 +1,7 @@
 {
   "$comment": "外部のリポジトリから取得して導入するスキル。ライセンスの都合で、このリポジトリには複製しない。npm run setup が ref の版を取得し、Claude Code（~/.claude/skills）と Codex・Antigravity のスキルのフォルダに配置する。ref はコミットの SHA で固定し、内容を確認してから更新する。",
   "skills": {
+    "natural-japanese": { "repo": "coji/natural-japanese", "path": "skills/natural-japanese", "ref": "840bd400cbcb64c8b64d492a144da54fc05776c5", "license": "MIT" },
     "brainstorming": { "repo": "obra/superpowers", "path": "skills/brainstorming", "ref": "22f0b463e7a5e579904dd6211a520321035526f7", "license": "MIT" },
     "writing-plans": { "repo": "obra/superpowers", "path": "skills/writing-plans", "ref": "22f0b463e7a5e579904dd6211a520321035526f7", "license": "MIT" },
     "systematic-debugging": { "repo": "obra/superpowers", "path": "skills/systematic-debugging", "ref": "22f0b463e7a5e579904dd6211a520321035526f7", "license": "MIT" },
