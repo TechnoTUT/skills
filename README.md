@@ -119,6 +119,7 @@ Claude Code の公式マーケットプレイス claude-plugins-official の LSP
 
 | スキル | 内容 | 出所 | ライセンス |
 | --- | --- | --- | --- |
+| natural-japanese | AIが作成した日本語のPR本文をクイックモードで推敲する | coji/natural-japanese | MIT |
 | brainstorming | 質問と案の比較で、曖昧な構想を設計にまとめる | obra/superpowers | MIT |
 | writing-plans | 設計をもとに、小さなタスクに分けた実装計画を書く | obra/superpowers | MIT |
 | systematic-debugging | 原因を特定してから修正する、不具合の調査の手順 | obra/superpowers | MIT |
@@ -128,7 +129,7 @@ Claude Code の公式マーケットプレイス claude-plugins-official の LSP
 | prompt-engineering | コマンド・スキル・サブエージェント向けのプロンプトの書き方 | NeoLabHQ/context-engineering-kit | GPL-3.0 |
 | canvas-design | ポスターなどの静止画を PNG・PDF で作成する | anthropics/skills | Apache-2.0 |
 
-- 外部のスキルは英語  上流のまま導入するため、本文は英語です。このリポジトリの規約と食い違う場合は、プロジェクトの AGENTS.md と自前のスキルを優先します。
+- 外部のスキルの言語  本文は上流の言語のまま導入します。このリポジトリの規約と食い違う場合は、プロジェクトの AGENTS.md と自前のスキルを優先します。
 - executing-plans は導入しない  writing-plans が案内する実行方法のうち、executing-plans は superpowers 版の subagent-driven-development のスクリプトを前提にします。導入している subagent-driven-development は NeoLabHQ 版で、名前も重なるため導入しません。計画は subagent-driven-development か、通常のエージェントの作業で実行します。
 - software-architecture は廃止前の版  上流では2026年3月にスキルから rules に移行しました。廃止の直前の版に固定しています。
 - name の変更  SKILL.md の name をフォルダ名に合わせて導入します。上流の name が `ddd:software-architecture` のようにプラグイン名を含む場合があるためです。
