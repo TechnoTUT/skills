@@ -3,6 +3,6 @@
   "private": true,
   "description": "サークル固有の stdio MCP サーバの版の正本（Dependabot が更新する）",
   "devDependencies": {
-    "kubernetes-mcp-server": "0.1.3"
+    "kubernetes-mcp-server": "0.2.0"
   }
 }
